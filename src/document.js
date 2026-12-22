@@ -6,7 +6,9 @@ export async function readDocument(file) {
   const kind = file.name.toLowerCase().match(/\.(docx|txt|md|tex)$/)?.[1];
   if (!kind) return null;
   if (kind === "docx") return readDocx(file);
-  const text = await file.text();
+  const data = new Uint8Array(await file.arrayBuffer()), start = `${data[0]} ${data[1]}`;
+  // Another encoding is refused: with wrong letters nothing would match, and that would look like "no AI".
+  const text = new TextDecoder({ "255 254": "utf-16le", "254 255": "utf-16be" }[start] ?? "utf-8", { fatal: true }).decode(data);
   return kind === "tex" ? fromTex(text) : text;
 }
 

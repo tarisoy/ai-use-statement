@@ -40,9 +40,9 @@ function chatgpt(c) {
     for (const f of m.metadata?.attachments || []) files.add(f.name);
     const canvas = /^canmore\./.test(m.recipient);
     if (role === "ai" && !canvas && (m.recipient || "all") !== "all") continue; // a search or a script
-    const { content_type: type, parts = [], text = "" } = m.content || {};
+    const { content_type: type, parts, text = "" } = m.content || {};
     if (!/^(text|multimodal_text)$/.test(type) && !canvas) continue; // thinking, code that ChatGPT runs
-    const raw = [...parts.map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean).join("\n");
+    const raw = [...(parts || []).map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean).join("\n");
     const clean = (canvas ? parsed(raw) : raw).replace(/\ue200.*?\ue201|【[^】]*】/gs, "").trim(); // source marks
     if (!clean) continue;
     const message = { role, text: clean, time: 1000 * (m.create_time || c.create_time || 0) };

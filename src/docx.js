@@ -8,7 +8,7 @@ const decode = (xml) => xml.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-f]+);/gi,
 /** The text of a .docx, one paragraph on each line, footnotes and endnotes at the end. */
 export async function readDocx(blob) {
   const files = await unzip(blob);
-  const main = files.find((f) => f.name === "word/document.xml");
+  const main = files.find((f) => /^word\/document\d*\.xml$/.test(f.name));
   if (!main) throw new Error("not a Word file");
   const notes = files.filter((f) => /^word\/(foot|end)notes\.xml$/.test(f.name));
   const all = await Promise.all([main, ...notes].map((f) => f.text()));
@@ -27,12 +27,16 @@ const escape = (text) => text.replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,
 const RTL = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const FONTS = { Hans: "SimSun", Hant: "PMingLiU", Jpan: "MS Mincho", Kore: "Batang", Thai: "Tahoma", Deva: "Nirmala UI", Beng: "Nirmala UI", Taml: "Nirmala UI" };
 
-/** Text with [[places to fill in]] marked yellow. */
+/** A place that the person still has to fill in. The two marks are characters that nobody types, unlike [[ and ]]. */
+export const blank = (text) => `\ue000${text}\ue001`;
+export const pieces = (text) => text.split(/(\ue000.*?\ue001)/s).filter(Boolean)
+  .map((part) => (part[0] === "\ue000" ? { fill: true, text: `[${part.slice(1, -1)}]` } : { text: part }));
+
+/** Text with the places to fill in marked yellow. */
 function runs(text, bold) {
-  return text.split(/(\[\[.*?\]\])/s).filter(Boolean).map((part) => {
-    const blank = /^\[\[/.test(part);
-    const look = (bold ? "<w:b/><w:bCs/>" : "") + (blank ? '<w:highlight w:val="yellow"/>' : "") + (RTL.test(part) ? "<w:rtl/>" : "");
-    const lines = escape(blank ? part.slice(1, -1) : part).split(/\r?\n/).map((l) => `<w:t xml:space="preserve">${l}</w:t>`);
+  return pieces(text).map((part) => {
+    const look = (bold ? "<w:b/><w:bCs/>" : "") + (part.fill ? '<w:highlight w:val="yellow"/>' : "") + (RTL.test(part.text) ? "<w:rtl/>" : "");
+    const lines = escape(part.text).split(/\r?\n/).map((l) => `<w:t xml:space="preserve">${l}</w:t>`);
     return `<w:r>${look && `<w:rPr>${look}</w:rPr>`}${lines.join("<w:br/>")}</w:r>`;
   }).join("");
 }
