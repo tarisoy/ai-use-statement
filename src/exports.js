@@ -1,0 +1,87 @@
+// Reads the data exports of ChatGPT and Claude into one shape:
+// {id, tool, title, url, files: [names], messages: [{role: "me"|"ai", text, time (ms), model, prompt}]}
+// `prompt` is the message that an answer replies to; `files` are uploads whose content is not in the export.
+import { unzip } from "./zip.js";
+
+const CONVERSATIONS = /(^|\/)conversations(-\d+)?\.json$/i;
+
+/** Chats of one dropped file; `null` if it is no export. */
+export async function readExport(file, pause = () => {}) {
+  let sources = [file];
+  if (/\.zip$/i.test(file.name)) sources = (await unzip(file)).filter((f) => CONVERSATIONS.test(f.name));
+  else if (!/\.json$/i.test(file.name)) return null;
+  const chats = [];
+  for (const source of sources) {
+    await pause();
+    const data = JSON.parse(await source.text());
+    for (const c of Array.isArray(data) ? data : [data]) {
+      if (c?.mapping) chats.push(chatgpt(c));
+      else if (c?.chat_messages) chats.push(claude(c));
+    }
+  }
+  return chats.length ? chats.filter((c) => c.messages.length) : null;
+}
+
+/** Texts inside a tool call (canvas, artifact, document). What it replaces is left out. */
+function texts(value, key) {
+  if (typeof value === "string") return /^(pattern|old_str|old_string|old_text)$/.test(key) ? [] : [value];
+  return value && typeof value === "object" ? Object.entries(value).flatMap(([k, v]) => texts(v, k)) : [];
+}
+
+function parsed(text) {
+  try { return texts(JSON.parse(text)).join("\n"); } catch { return text; } // an unfinished canvas is not valid JSON
+}
+
+function chatgpt(c) {
+  const messages = [], files = new Set(), kept = new Map();
+  for (const [id, { message: m }] of Object.entries(c.mapping)) {
+    const role = { user: "me", assistant: "ai" }[m?.author?.role];
+    if (!role || m.metadata?.is_visually_hidden_from_conversation) continue;
+    for (const f of m.metadata?.attachments || []) files.add(f.name);
+    const canvas = /^canmore\./.test(m.recipient);
+    if (role === "ai" && !canvas && (m.recipient || "all") !== "all") continue; // a search or a script
+    const { content_type: type, parts = [], text = "" } = m.content || {};
+    if (!/^(text|multimodal_text)$/.test(type) && !canvas) continue; // thinking, code that ChatGPT runs
+    const raw = [...parts.map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean).join("\n");
+    const clean = (canvas ? parsed(raw) : raw).replace(/\ue200.*?\ue201|【[^】]*】/gs, "").trim(); // source marks
+    if (!clean) continue;
+    const message = { role, text: clean, time: 1000 * (m.create_time || c.create_time || 0) };
+    if (role === "ai") message.model = m.metadata?.model_slug || c.default_model_slug || "";
+    messages.push(message);
+    kept.set(id, message);
+  }
+  for (const [id, message] of kept) {
+    if (message.role !== "ai") continue;
+    for (let at = c.mapping[id].parent; at && !message.prompt; at = c.mapping[at]?.parent) {
+      if (kept.get(at)?.role === "me") message.prompt = kept.get(at);
+    }
+  }
+  const id = c.conversation_id || c.id;
+  return chat("ChatGPT", id, c.title, `https://chatgpt.com/c/${id}`, files, messages);
+}
+
+function claude(c) {
+  const messages = [], files = new Set();
+  let prompt;
+  for (const m of c.chat_messages) {
+    const role = m.sender === "human" ? "me" : "ai", time = Date.parse(m.created_at || c.created_at);
+    const parts = (m.content || []).flatMap((p) => (p.type === "text" ? [p.text] : p.type === "tool_use" ? texts(p.input) : []));
+    const text = (parts.join("\n") || m.text || "").trim();
+    for (const f of m.files || []) files.add(f.file_name);
+    for (const f of m.attachments || []) {
+      if (f.extracted_content) messages.push({ role: "me", text: f.extracted_content, time, file: f.file_name });
+      else files.add(f.file_name);
+    }
+    if (!text) continue;
+    const message = { role, text, time };
+    if (role === "me") prompt = message;
+    else Object.assign(message, { model: m.model || c.model || "", prompt });
+    messages.push(message);
+  }
+  return chat("Claude", c.uuid, c.name, `https://claude.ai/chat/${c.uuid}`, files, messages);
+}
+
+function chat(tool, id, title, url, files, messages) {
+  messages.sort((x, y) => x.time - y.time);
+  return { id: `${tool} ${id}`, tool, title: title || "", url, files: [...files].filter(Boolean), messages };
+}

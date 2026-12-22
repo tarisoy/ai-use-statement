@@ -1,0 +1,75 @@
+# ai-use-statement
+
+**[Open the page](https://tarisoy.github.io/ai-use-statement/)**
+
+Which sentence of your thesis came from which chat? Drop your finished text and your ChatGPT or Claude export on one page. It marks the sentences and writes the AI use statement and the detailed log as a Word file.
+
+Many universities now ask for a log with the tool, the version, the date, the prompt, the output, your edits and how you checked it. Months later nobody remembers that. Your chat export does.
+
+The page speaks 40 languages. [Türkçe](README.tr.md)
+
+## Use it
+
+1. Open [the page](https://tarisoy.github.io/ai-use-statement/). To use it offline, download [`index.html`](index.html) and open that file. There is nothing to install.
+2. Drop your text: `.docx`, `.txt`, `.md`, simple `.tex`, or paste it.
+3. Drop the `.zip` or `.json` of your export. The page explains how to get one. ChatGPT can take up to 7 days. If you cannot wait, or used another tool, paste the answer.
+4. Click a marked sentence to see where it came from. Correct the label if it is wrong.
+5. Say what you used each chat for and how you checked it, then download the Word file. Yellow parts are still missing.
+
+| Mark | Meaning |
+|---|---|
+| Same as an answer | An answer has the sentence in the same words |
+| From an answer, changed | It comes from an answer and was changed afterwards |
+| Yours, wording corrected by AI | You sent it first and the answer changed its wording |
+| No trace | No answer in these chats comes close |
+| Dotted line only | You wrote it to the chat first, and no answer comes closer to your final wording |
+
+## Your files stay with you
+
+The page has no server, no account and no AI in it. Its security policy forbids every network request, so your text and your chats cannot leave the browser. To check, switch off your connection and use it. The browser keeps one thing, and only if you choose it: the language.
+
+## What it is not
+
+- **Not an AI detector.** It never judges whether a text sounds like AI. It only compares words with the chats that you give it.
+- **Not proof.** You make the log yourself, and the Word file says so. It also says how many labels you changed by hand.
+- **Not complete.** It misses sentences that were rewritten from start to end, chats that you deleted, and the content of files that you uploaded to a chat.
+
+## How well it works
+
+Measured on texts that were not used to set the limits:
+
+| | Found | False alarms |
+|---|---|---|
+| Sentences kept as they were | 99.5% | |
+| Lightly edited sentences | 88.0% | 1.3% |
+| Sentences rewritten by a person | 10.8% | |
+| Student essays against AI essays on the same topics | | 3.7% |
+
+When students' own sentences were corrected, 95.7% stayed marked as theirs. Details and limits: [docs/accuracy.md](docs/accuracy.md).
+
+An export of 100 MB (5,257 chats) and a thesis of 40,000 words took 20 seconds on a computer with two cores.
+
+## Languages
+
+Arabic, Bengali, Bulgarian, Chinese (simplified and traditional), Croatian, Czech, Danish, Dutch, English, Filipino, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Norwegian, Persian, Polish, Portuguese, Romanian, Russian, Serbian, Slovak, Spanish, Swahili, Swedish, Tamil, Thai, Turkish, Ukrainian, Urdu and Vietnamese. The Word file comes in the language of the page.
+
+The page opens in the language of your browser. If that is English, it goes by the time zone of your computer: in Istanbul it opens in Turkish. It asks no server for this. The menu at the top changes the language.
+
+**The texts in languages other than English and Turkish are machine translations that no native speaker has checked.** Read the statement before you hand it in. Corrections are welcome: each language is one file in [`src/languages`](src/languages).
+
+## Which fields it writes
+
+Tool and version, date, purpose, link to the chat, prompt, output, your edits and decisions, and verification. They follow what METU Sociology and the University of Zurich ask for. If your school has its own form, use that one and copy the fields.
+
+## Work on it
+
+Node 22 or newer, no dependencies.
+
+```
+npm test
+npm run build
+```
+
+`npm run build` puts `src/` and `fonts/` into `index.html`. If your export is not read, please open an issue with the names of its fields, never with your chats.
+
+MIT licence. The fonts Besley and Instrument Sans are under the SIL Open Font License, see `fonts/`.
