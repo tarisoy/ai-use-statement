@@ -1,7 +1,7 @@
 // The page. Everything that comes from a file is put in as text, never as markup.
 import { example as exampleOf } from "./example.js";
 import { paragraphs, readDocument } from "./document.js";
-import { writeDocx } from "./docx.js";
+import { pieces, writeDocx } from "./docx.js";
 import { readExport } from "./exports.js";
 import { CHECKED, WORDS, firstLanguage, isRtl, latin, nameOf } from "./languages.js";
 import { blanks, document as wordDocument, exchanges, facts, fill, labelOf, shortStatement } from "./statement.js";
@@ -42,6 +42,7 @@ async function pause(text) {
 }
 
 async function take(files) {
+  let bad = "";
   for (const file of files) {
     const isChat = /\.(zip|json)$/i.test(file.name);
     try {
@@ -49,8 +50,14 @@ async function take(files) {
         say(t.reading);
         const read = await readExport(file, () => pause(() => t.reading));
         if (!read) throw new Error("no chats");
-        const known = new Set(chats.map((c) => c.id));
-        chats.push(...read.filter((c) => !known.has(c.id)));
+        const known = new Map(chats.map((c) => [c.id, c]));
+        for (const chat of read) { // of a chat that is there twice, keep the one that went on longer
+          const old = known.get(chat.id);
+          if (old && old.messages.length >= chat.messages.length) continue;
+          if (uses.has(old)) uses.set(chat, uses.get(old));
+          known.set(chat.id, chat);
+        }
+        chats = [...known.values()];
       } else {
         const text = await readDocument(file);
         if (!text?.trim()) throw new Error("no text");
@@ -58,11 +65,11 @@ async function take(files) {
       }
     } catch (error) {
       console.warn(error);
-      await update();
-      return say(fill(isChat ? t.badChats : t.badDoc, { name: file.name }), true);
+      bad ||= fill(isChat ? t.badChats : t.badDoc, { name: file.name });
     }
   }
   await update();
+  if (bad) say(bad, true);
 }
 
 /** Compares again after a change of the text or of the chats. */
@@ -222,7 +229,7 @@ function drawEnd() {
 }
 
 function drawPaper() {
-  const marked = (text) => text.split(/(\[\[.*?\]\])/s).map((part) => (part.startsWith("[[") ? el("mark", { textContent: part.slice(1, -1) }) : part));
+  const marked = (text) => pieces(text).map((part) => (part.fill ? el("mark", { textContent: part.text }) : part.text));
   $("paper").replaceChildren(el("h3", { textContent: t.sTitle }), ...shortStatement(work()).map((p) => el("p", {}, ...marked(p))));
   const n = blanks(work());
   $("blanks").textContent = n ? fill(t.blanks, { n }, language) : t.noBlanks;
@@ -293,7 +300,7 @@ $("check").oninput = (e) => { answers.check = e.target.value; drawPaper(); };
 $("download").onclick = () => { save(writeDocx(wordDocument(work()), language), "ai-use-statement.docx"); $("said").textContent = t.saved; };
 $("copy").onclick = async () => {
   try {
-    await navigator.clipboard.writeText([t.sTitle, ...shortStatement(work())].join("\n\n").replace(/\[\[|\]\]/g, (m) => m[0]));
+    await navigator.clipboard.writeText([t.sTitle, ...shortStatement(work()).map((p) => pieces(p).map((x) => x.text).join(""))].join("\n\n"));
     $("said").textContent = t.done;
   } catch { $("said").textContent = t.copyFail; }
 };

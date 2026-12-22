@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { openAsBlob } from "node:fs";
 import { test } from "node:test";
 import { paragraphs, readDocument } from "../src/document.js";
-import { readDocx, writeDocx } from "../src/docx.js";
+import { blank, readDocx, writeDocx } from "../src/docx.js";
 import { readExport } from "../src/exports.js";
-import { unzip } from "../src/zip.js";
+import { unzip, zip } from "../src/zip.js";
 
 const fixture = async (name) => Object.assign(await openAsBlob(new URL(`fixtures/${name}`, import.meta.url)), { name });
 const file = (name, content) => new File([typeof content === "string" ? content : JSON.stringify(content)], name);
@@ -15,7 +15,7 @@ test("a Word file saved by LibreOffice", async () => {
 });
 
 test("a Word file that we write can be read again", async () => {
-  const blob = writeDocx([{ h1: "Başlık" }, { p: "A < B & “C” [[fill\nthis]]" }, { table: [["Name", "one", "two"]] }], "tr");
+  const blob = writeDocx([{ h1: "Başlık" }, { p: `A < B & “C” ${blank("fill\nthis")}` }, { table: [["Name", "one", "two"]] }], "tr");
   assert.equal(await readDocx(blob), "Başlık\nA < B & “C” [fill\nthis]\nName\none\ntwo\n\n");
   assert.equal((await unzip(blob)).length, 5);
 });
@@ -59,8 +59,49 @@ test("a Claude export with an artifact and an attached text", async () => {
   assert.deepEqual([chat.url, chat.files], ["https://claude.ai/chat/u", ["b.pdf"]]);
 });
 
+test("a message without content does not make the other chats unreadable", async () => {
+  const message = (parts) => ({ author: { role: "user" }, content: { content_type: "text", parts } });
+  const chats = await readExport(file("conversations.json", [{ id: "1", mapping: { a: { message: message(null) }, b: { message: message(["Hello"]) } } }]));
+  assert.deepEqual(chats[0].messages.map((m) => m.text), ["Hello"]);
+});
+
 test("files that hold no chats or no text", async () => {
   assert.equal(await readExport(file("other.json", { hello: 1 })), null);
   assert.equal(await readDocument(file("a.pdf", "%PDF")), null);
   await assert.rejects(readExport(file("broken.zip", "not a zip")));
+});
+
+test("a text file from Windows is read as UTF-16 or refused, never read wrong", async () => {
+  const text = "Ağaçlar sokağı serinletir.";
+  const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]);
+  assert.equal(await readDocument(new File([utf16], "a.txt")), text);
+  assert.equal(await readDocument(new File([utf16.swap16()], "a.txt")), text);
+  assert.equal(await readDocument(new File(["\ufeff", text], "a.txt")), text);
+  // Windows-1254: read as UTF-8 it would lose every Turkish letter, and the statement would say "no trace"
+  await assert.rejects(readDocument(new File([Buffer.from("41f0618d6c6172", "hex")], "a.txt")));
+});
+
+test("a Word file whose text has another name", async () => { // as some versions of Office save it
+  assert.equal(await readDocx(zip({ "word/document2.xml": "<w:p><w:r><w:t>Text</w:t></w:r></w:p>" })), "Text\n");
+});
+
+test("double brackets of the person are not a place to fill in", async () => {
+  const blob = writeDocx([{ p: `x[[1]] ${blank("fill")}` }]);
+  assert.equal(await readDocx(blob), "x[[1]] [fill]\n");
+  const xml = await (await unzip(blob)).at(-1).text();
+  assert.equal(xml.match(/highlight/g).length, 1);
+});
+
+test("a zip over 4 GB keeps its sizes and places in another record", async () => {
+  const name = Buffer.from("conversations.json"), data = Buffer.from("[]"), MAX = 0xffffffff;
+  const head = Buffer.alloc(30), item = Buffer.alloc(46), extra = Buffer.alloc(20), end64 = Buffer.alloc(56), locator = Buffer.alloc(20), end = Buffer.alloc(22);
+  head.writeUInt32LE(0x04034b50); head.writeUInt16LE(name.length, 26);
+  item.writeUInt32LE(0x02014b50); item.writeUInt32LE(data.length, 20); item.writeUInt32LE(MAX, 24); item.writeUInt16LE(name.length, 28); item.writeUInt16LE(20, 30); item.writeUInt32LE(MAX, 42);
+  extra.writeUInt16LE(1); extra.writeUInt16LE(16, 2); extra.writeBigUInt64LE(2n, 4); extra.writeBigUInt64LE(5n, 12); // the size before packing, the place
+  const start = 5 + 30 + name.length + data.length, size = 46 + name.length + 20;
+  end64.writeUInt32LE(0x06064b50); end64.writeBigUInt64LE(BigInt(size), 40); end64.writeBigUInt64LE(BigInt(start), 48);
+  locator.writeUInt32LE(0x07064b50); locator.writeBigUInt64LE(BigInt(start + size), 8);
+  end.writeUInt32LE(0x06054b50); end.writeUInt32LE(MAX, 12); end.writeUInt32LE(MAX, 16);
+  const [file] = await unzip(new Blob(["first", head, name, data, item, name, extra, end64, locator, end]));
+  assert.deepEqual([file.name, await file.text()], ["conversations.json", "[]"]);
 });

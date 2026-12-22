@@ -1,4 +1,5 @@
 // Writes the statement and the log from the labels and from what the person filled in.
+import { blank } from "./docx.js";
 import { latin } from "./languages.js";
 import { closest } from "./trace.js";
 import { MIN_WORDS, words } from "./match.js";
@@ -30,26 +31,26 @@ const timesOf = (chat) => chat.messages.map((m) => m.time).filter((t) => t > 0);
 const range = (times) => (times.length ? [times.reduce((a, b) => Math.min(a, b)), times.reduce((a, b) => Math.max(a, b))] : null);
 
 export function dates(span, { t, language }) {
-  return span ? new Intl.DateTimeFormat(language, { dateStyle: "long" }).formatRange(...span) : `[[${t.otherDate}]]`;
+  return span ? new Intl.DateTimeFormat(language, { dateStyle: "long" }).formatRange(...span) : blank(t.otherDate);
 }
 
 /** Puts values into a text; numbers are written the way the language writes them. */
 export const fill = (template, values, language) =>
   template.replace(/\{(\w+)\}/g, (_, key) => (typeof values[key] === "number" ? values[key].toLocaleString(language) : values[key]));
 const toolName = (tool, models, { t, language }) =>
-  latin(`${tool} (${[VENDORS[tool], models || `[[${t.otherModel}]]`].filter(Boolean).join(", ")})`, language);
-const listOf = (keys, { t, language }) => new Intl.ListFormat(language).format(keys.map((key) => t.purposes[key])) || `[[${t.fill}]]`;
+  latin(`${tool} (${[VENDORS[tool], models || blank(t.otherModel)].filter(Boolean).join(", ")})`, language);
+const listOf = (keys, { t, language }) => new Intl.ListFormat(language).format(keys.map((key) => t.purposes[key])) || blank(t.fill);
 const together = (...texts) => texts.join(" ").replace(/。 /g, "。");
 
-/** The short statement, one string per paragraph. [[…]] marks what the person still has to write. */
+/** The short statement, one string per paragraph, with a `blank` where the person still has to write. */
 export function shortStatement(work) {
   const { t, language } = work, f = facts(work);
-  if (!f.used.length) return [together(fill(t.sNothing, { all: f.all, sources: sources(work) }, language), `[[${t.sNothingFill}]]`)];
+  if (!f.used.length) return [together(fill(t.sNothing, { all: f.all, sources: sources(work) }, language), blank(t.sNothingFill))];
   const tools = f.tools.map((x) => `${toolName(x.tool, x.models, work)}, ${dates(x.dates, work)}`).join("; ");
   return [
     together(fill(t.sTools, { tools }), fill(t.sPurpose, { purposes: listOf(f.purposes, work) })),
     fill(t.sCounts, f, language),
-    together(fill(t.sCheck, { check: work.check.trim() || `[[${t.fill}]]` }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
+    together(fill(t.sCheck, { check: work.check.trim() || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
   ];
 }
 
@@ -99,8 +100,8 @@ function chatTable(chat, work) {
     }
     table.push([t.logPrompt, prompt?.text || t.noPrompt], [t.logOutput, ...output]);
   }
-  table.push([t.logEdits, ...edits, use.why.trim() || `[[${t.fill}]]`]);
-  table.push([t.logCheck, use.check.trim() || work.check.trim() || `[[${t.fill}]]`]);
+  table.push([t.logEdits, ...edits, use.why.trim() || blank(t.fill)]);
+  table.push([t.logCheck, use.check.trim() || work.check.trim() || blank(t.fill)]);
   return table;
 }
 

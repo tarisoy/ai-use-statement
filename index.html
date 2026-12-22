@@ -5422,30 +5422,43 @@ const zip_js = (() => {
 
 // Just enough of the ZIP format to open an export or a .docx, and to write a .docx.
 const name = new TextDecoder(), bytes = new TextEncoder();
+const MAX = 0xffffffff, long = (view, at) => Number(view.getBigUint64(at, true));
 
 /** The files of a zip: [{name, text()}]. Only the files that are asked for are unpacked. */
 async function unzip(blob) {
-  const tail = new DataView(await blob.slice(-65557).arrayBuffer());
+  const tail = new DataView(await blob.slice(-65577).arrayBuffer());
   let end = tail.byteLength - 22;
   while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0) throw new Error("not a zip");
-  const start = tail.getUint32(end + 16, true);
-  const list = new DataView(await blob.slice(start, start + tail.getUint32(end + 12, true)).arrayBuffer());
+  let size = tail.getUint32(end + 12, true), start = tail.getUint32(end + 16, true);
+  if (start === MAX) { // over 4 GB: the numbers are in a longer record, which is found through the 20 bytes before this one
+    const at = long(tail, end - 12), more = new DataView(await blob.slice(at, at + 56).arrayBuffer());
+    [size, start] = [long(more, 40), long(more, 48)];
+  }
+  const list = new DataView(await blob.slice(start, start + size).arrayBuffer());
   const files = [];
   for (let at = 0; at + 46 <= list.byteLength;) {
-    const [method, size, long, extra, comment, offset] = [
-      list.getUint16(at + 10, true), list.getUint32(at + 20, true), list.getUint16(at + 28, true),
-      list.getUint16(at + 30, true), list.getUint16(at + 32, true), list.getUint32(at + 42, true)];
+    const [method, length, extra, comment] = [10, 28, 30, 32].map((n) => list.getUint16(at + n, true));
+    const next = at + 46 + length + extra + comment;
+    let [full, packed, offset] = [24, 20, 42].map((n) => list.getUint32(at + n, true));
+    for (let x = at + 46 + length; x + 4 <= next - comment; x += 4 + list.getUint16(x + 2, true)) {
+      if (list.getUint16(x, true) !== 1) continue; // the field with the numbers that did not fit, in this order
+      let n = x + 4;
+      if (full === MAX) n += 8;
+      if (packed === MAX) { packed = long(list, n); n += 8; }
+      if (offset === MAX) offset = long(list, n);
+      break;
+    }
     files.push({
-      name: name.decode(new Uint8Array(list.buffer, at + 46, long)),
+      name: name.decode(new Uint8Array(list.buffer, at + 46, length)),
       async text() {
         const head = new DataView(await blob.slice(offset, offset + 30).arrayBuffer());
         const from = offset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
-        const data = blob.slice(from, from + size);
+        const data = blob.slice(from, from + packed);
         return new Response(method ? data.stream().pipeThrough(new DecompressionStream("deflate-raw")) : data).text();
       },
     });
-    at += 46 + long + extra + comment;
+    at = next;
   }
   return files;
 }
@@ -5491,7 +5504,7 @@ const decode = (xml) => xml.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-f]+);/gi,
 /** The text of a .docx, one paragraph on each line, footnotes and endnotes at the end. */
 async function readDocx(blob) {
   const files = await unzip(blob);
-  const main = files.find((f) => f.name === "word/document.xml");
+  const main = files.find((f) => /^word\/document\d*\.xml$/.test(f.name));
   if (!main) throw new Error("not a Word file");
   const notes = files.filter((f) => /^word\/(foot|end)notes\.xml$/.test(f.name));
   const all = await Promise.all([main, ...notes].map((f) => f.text()));
@@ -5510,12 +5523,16 @@ const escape = (text) => text.replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,
 const RTL = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const FONTS = { Hans: "SimSun", Hant: "PMingLiU", Jpan: "MS Mincho", Kore: "Batang", Thai: "Tahoma", Deva: "Nirmala UI", Beng: "Nirmala UI", Taml: "Nirmala UI" };
 
-/** Text with [[places to fill in]] marked yellow. */
+/** A place that the person still has to fill in. The two marks are characters that nobody types, unlike [[ and ]]. */
+const blank = (text) => `\ue000${text}\ue001`;
+const pieces = (text) => text.split(/(\ue000.*?\ue001)/s).filter(Boolean)
+  .map((part) => (part[0] === "\ue000" ? { fill: true, text: `[${part.slice(1, -1)}]` } : { text: part }));
+
+/** Text with the places to fill in marked yellow. */
 function runs(text, bold) {
-  return text.split(/(\[\[.*?\]\])/s).filter(Boolean).map((part) => {
-    const blank = /^\[\[/.test(part);
-    const look = (bold ? "<w:b/><w:bCs/>" : "") + (blank ? '<w:highlight w:val="yellow"/>' : "") + (RTL.test(part) ? "<w:rtl/>" : "");
-    const lines = escape(blank ? part.slice(1, -1) : part).split(/\r?\n/).map((l) => `<w:t xml:space="preserve">${l}</w:t>`);
+  return pieces(text).map((part) => {
+    const look = (bold ? "<w:b/><w:bCs/>" : "") + (part.fill ? '<w:highlight w:val="yellow"/>' : "") + (RTL.test(part.text) ? "<w:rtl/>" : "");
+    const lines = escape(part.text).split(/\r?\n/).map((l) => `<w:t xml:space="preserve">${l}</w:t>`);
     return `<w:r>${look && `<w:rPr>${look}</w:rPr>`}${lines.join("<w:br/>")}</w:r>`;
   }).join("");
 }
@@ -5559,7 +5576,7 @@ function writeDocx(blocks, language = "en") {
     "word/document.xml": `${XML}<w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/>${rtl ? "<w:bidi/>" : ""}</w:sectPr></w:body></w:document>`,
   });
 }
-return {readDocx, writeDocx};
+return {readDocx, blank, pieces, writeDocx};
 })();
 
 const match_js = (() => {
@@ -5701,7 +5718,9 @@ async function readDocument(file) {
   const kind = file.name.toLowerCase().match(/\.(docx|txt|md|tex)$/)?.[1];
   if (!kind) return null;
   if (kind === "docx") return readDocx(file);
-  const text = await file.text();
+  const data = new Uint8Array(await file.arrayBuffer()), start = `${data[0]} ${data[1]}`;
+  // Another encoding is refused: with wrong letters nothing would match, and that would look like "no AI".
+  const text = new TextDecoder({ "255 254": "utf-16le", "254 255": "utf-16be" }[start] ?? "utf-8", { fatal: true }).decode(data);
   return kind === "tex" ? fromTex(text) : text;
 }
 
@@ -5769,9 +5788,9 @@ function chatgpt(c) {
     for (const f of m.metadata?.attachments || []) files.add(f.name);
     const canvas = /^canmore\./.test(m.recipient);
     if (role === "ai" && !canvas && (m.recipient || "all") !== "all") continue; // a search or a script
-    const { content_type: type, parts = [], text = "" } = m.content || {};
+    const { content_type: type, parts, text = "" } = m.content || {};
     if (!/^(text|multimodal_text)$/.test(type) && !canvas) continue; // thinking, code that ChatGPT runs
-    const raw = [...parts.map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean).join("\n");
+    const raw = [...(parts || []).map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean).join("\n");
     const clean = (canvas ? parsed(raw) : raw).replace(/\ue200.*?\ue201|【[^】]*】/gs, "").trim(); // source marks
     if (!clean) continue;
     const message = { role, text: clean, time: 1000 * (m.create_time || c.create_time || 0) };
@@ -5879,6 +5898,7 @@ return {LABELS, trace, closest};
 })();
 
 const statement_js = (() => {
+const { blank } = docx_js;
 const { latin } = languages_js;
 const { closest } = trace_js;
 const { MIN_WORDS, words } = match_js;
@@ -5911,26 +5931,26 @@ const timesOf = (chat) => chat.messages.map((m) => m.time).filter((t) => t > 0);
 const range = (times) => (times.length ? [times.reduce((a, b) => Math.min(a, b)), times.reduce((a, b) => Math.max(a, b))] : null);
 
 function dates(span, { t, language }) {
-  return span ? new Intl.DateTimeFormat(language, { dateStyle: "long" }).formatRange(...span) : `[[${t.otherDate}]]`;
+  return span ? new Intl.DateTimeFormat(language, { dateStyle: "long" }).formatRange(...span) : blank(t.otherDate);
 }
 
 /** Puts values into a text; numbers are written the way the language writes them. */
 const fill = (template, values, language) =>
   template.replace(/\{(\w+)\}/g, (_, key) => (typeof values[key] === "number" ? values[key].toLocaleString(language) : values[key]));
 const toolName = (tool, models, { t, language }) =>
-  latin(`${tool} (${[VENDORS[tool], models || `[[${t.otherModel}]]`].filter(Boolean).join(", ")})`, language);
-const listOf = (keys, { t, language }) => new Intl.ListFormat(language).format(keys.map((key) => t.purposes[key])) || `[[${t.fill}]]`;
+  latin(`${tool} (${[VENDORS[tool], models || blank(t.otherModel)].filter(Boolean).join(", ")})`, language);
+const listOf = (keys, { t, language }) => new Intl.ListFormat(language).format(keys.map((key) => t.purposes[key])) || blank(t.fill);
 const together = (...texts) => texts.join(" ").replace(/。 /g, "。");
 
-/** The short statement, one string per paragraph. [[…]] marks what the person still has to write. */
+/** The short statement, one string per paragraph, with a `blank` where the person still has to write. */
 function shortStatement(work) {
   const { t, language } = work, f = facts(work);
-  if (!f.used.length) return [together(fill(t.sNothing, { all: f.all, sources: sources(work) }, language), `[[${t.sNothingFill}]]`)];
+  if (!f.used.length) return [together(fill(t.sNothing, { all: f.all, sources: sources(work) }, language), blank(t.sNothingFill))];
   const tools = f.tools.map((x) => `${toolName(x.tool, x.models, work)}, ${dates(x.dates, work)}`).join("; ");
   return [
     together(fill(t.sTools, { tools }), fill(t.sPurpose, { purposes: listOf(f.purposes, work) })),
     fill(t.sCounts, f, language),
-    together(fill(t.sCheck, { check: work.check.trim() || `[[${t.fill}]]` }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
+    together(fill(t.sCheck, { check: work.check.trim() || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
   ];
 }
 
@@ -5980,8 +6000,8 @@ function chatTable(chat, work) {
     }
     table.push([t.logPrompt, prompt?.text || t.noPrompt], [t.logOutput, ...output]);
   }
-  table.push([t.logEdits, ...edits, use.why.trim() || `[[${t.fill}]]`]);
-  table.push([t.logCheck, use.check.trim() || work.check.trim() || `[[${t.fill}]]`]);
+  table.push([t.logEdits, ...edits, use.why.trim() || blank(t.fill)]);
+  table.push([t.logCheck, use.check.trim() || work.check.trim() || blank(t.fill)]);
   return table;
 }
 
@@ -6011,7 +6031,7 @@ return {labelOf, VENDORS, facts, modelsOf, dates, fill, shortStatement, exchange
 const app_js = (() => {
 const { example: exampleOf } = example_js;
 const { paragraphs, readDocument } = document_js;
-const { writeDocx } = docx_js;
+const { pieces, writeDocx } = docx_js;
 const { readExport } = exports_js;
 const { CHECKED, WORDS, firstLanguage, isRtl, latin, nameOf } = languages_js;
 const { blanks, document: wordDocument, exchanges, facts, fill, labelOf, shortStatement } = statement_js;
@@ -6053,6 +6073,7 @@ async function pause(text) {
 }
 
 async function take(files) {
+  let bad = "";
   for (const file of files) {
     const isChat = /\.(zip|json)$/i.test(file.name);
     try {
@@ -6060,8 +6081,14 @@ async function take(files) {
         say(t.reading);
         const read = await readExport(file, () => pause(() => t.reading));
         if (!read) throw new Error("no chats");
-        const known = new Set(chats.map((c) => c.id));
-        chats.push(...read.filter((c) => !known.has(c.id)));
+        const known = new Map(chats.map((c) => [c.id, c]));
+        for (const chat of read) { // of a chat that is there twice, keep the one that went on longer
+          const old = known.get(chat.id);
+          if (old && old.messages.length >= chat.messages.length) continue;
+          if (uses.has(old)) uses.set(chat, uses.get(old));
+          known.set(chat.id, chat);
+        }
+        chats = [...known.values()];
       } else {
         const text = await readDocument(file);
         if (!text?.trim()) throw new Error("no text");
@@ -6069,11 +6096,11 @@ async function take(files) {
       }
     } catch (error) {
       console.warn(error);
-      await update();
-      return say(fill(isChat ? t.badChats : t.badDoc, { name: file.name }), true);
+      bad ||= fill(isChat ? t.badChats : t.badDoc, { name: file.name });
     }
   }
   await update();
+  if (bad) say(bad, true);
 }
 
 /** Compares again after a change of the text or of the chats. */
@@ -6233,7 +6260,7 @@ function drawEnd() {
 }
 
 function drawPaper() {
-  const marked = (text) => text.split(/(\[\[.*?\]\])/s).map((part) => (part.startsWith("[[") ? el("mark", { textContent: part.slice(1, -1) }) : part));
+  const marked = (text) => pieces(text).map((part) => (part.fill ? el("mark", { textContent: part.text }) : part.text));
   $("paper").replaceChildren(el("h3", { textContent: t.sTitle }), ...shortStatement(work()).map((p) => el("p", {}, ...marked(p))));
   const n = blanks(work());
   $("blanks").textContent = n ? fill(t.blanks, { n }, language) : t.noBlanks;
@@ -6304,7 +6331,7 @@ $("check").oninput = (e) => { answers.check = e.target.value; drawPaper(); };
 $("download").onclick = () => { save(writeDocx(wordDocument(work()), language), "ai-use-statement.docx"); $("said").textContent = t.saved; };
 $("copy").onclick = async () => {
   try {
-    await navigator.clipboard.writeText([t.sTitle, ...shortStatement(work())].join("\n\n").replace(/\[\[|\]\]/g, (m) => m[0]));
+    await navigator.clipboard.writeText([t.sTitle, ...shortStatement(work()).map((p) => pieces(p).map((x) => x.text).join(""))].join("\n\n"));
     $("said").textContent = t.done;
   } catch { $("said").textContent = t.copyFail; }
 };

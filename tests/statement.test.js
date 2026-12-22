@@ -50,7 +50,7 @@ test("labels changed by hand are counted and said", async () => {
 test("without a used chat the statement does not say that no AI was used", async () => {
   const w = await work("en");
   w.uses.clear();
-  assert.match(shortStatement(w)[0], /No trace of an AI answer was found\. \[\[If you used AI/);
+  assert.match(shortStatement(w)[0], /No trace of an AI answer was found\. \ue000If you used AI/);
   assert.equal(document(w).filter((b) => b.table).length, 0);
 });
 
