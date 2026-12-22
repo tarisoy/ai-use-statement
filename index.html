@@ -5721,6 +5721,7 @@ async function readDocument(file) {
   const data = new Uint8Array(await file.arrayBuffer()), start = `${data[0]} ${data[1]}`;
   // Another encoding is refused: with wrong letters nothing would match, and that would look like "no AI".
   const text = new TextDecoder({ "255 254": "utf-16le", "254 255": "utf-16be" }[start] ?? "utf-8", { fatal: true }).decode(data);
+  if (text.includes("\0")) throw new Error("another encoding");
   return kind === "tex" ? fromTex(text) : text;
 }
 
