@@ -79,6 +79,8 @@ test("a text file from Windows is read as UTF-16 or refused, never read wrong", 
   assert.equal(await readDocument(new File(["\ufeff", text], "a.txt")), text);
   // Windows-1254: read as UTF-8 it would lose every Turkish letter, and the statement would say "no trace"
   await assert.rejects(readDocument(new File([Buffer.from("41f0618d6c6172", "hex")], "a.txt")));
+  // UTF-16 without its mark at the start: English text is then valid UTF-8, with an empty character after every letter
+  await assert.rejects(readDocument(new File([Buffer.from("Trees cool a street.", "utf16le")], "a.txt")));
 });
 
 test("a Word file whose text has another name", async () => { // as some versions of Office save it
