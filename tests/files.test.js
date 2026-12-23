@@ -107,3 +107,43 @@ test("a zip over 4 GB keeps its sizes and places in another record", async () =>
   const [file] = await unzip(new Blob(["first", head, name, data, item, name, extra, end64, locator, end]));
   assert.deepEqual([file.name, await file.text()], ["conversations.json", "[]"]);
 });
+
+const tex = (body) => readDocument(file("a.tex", `\\begin{document}\n${body}\n\\end{document}`));
+
+test("LaTeX letters with accents", async () => {
+  assert.equal(await tex(String.raw`G\"unl\"uk \'e \c{c}ok \u{g} {\i}\c s \.Istanbul na\"{\i}ve stra{\ss}e \v{s}ok`), "Günlük é çok ğ ış İstanbul naïve straße šok");
+});
+
+test("LaTeX notes, captions, links, code and formulas do not cut a sentence", async () => {
+  const text = await tex(String.raw`The street\footnote{Near \emph{our} house, 50\% of it.} is, see \url{https://a.b/x%20y} and
+% a whole line
+\href{http://x.y/%7Ea}{the site}, \textcolor{red}{cooler} by
+\begin{equation}x=1\end{equation}
+or \[ y=2 \] in summer.
+\begin{figure}[ht]\includegraphics{a.png}\caption{Trees in \textit{summer}.}\label{f}\end{figure}
+\begin{minted}{python}
+print("%")
+\end{minted}
+\begin{tabular}{l|r} City & Trees \\ \end{tabular}`);
+  assert.deepEqual(text.split("\n"), ["The street is, see and the site, cooler by or in summer.", "City", "Trees", "Near our house, 50% of it.", "Trees in summer."]);
+});
+
+test("Markdown without settings, code, comments and addresses", async () => {
+  const text = await readDocument(file("a.md", "---\ntitle: X\n---\n# Heat\n\nSee [the site](https://a.b/c_(d)) first.\n\n```python\nx = 1\n```\n<!-- hidden\ntext -->\n| City | Trees |\n|---|:--|\n| Ankara | Many |\n"));
+  assert.deepEqual(text.split("\n").map((l) => l.trim()).filter(Boolean), ["# Heat", "See the site first.", "City", "Trees", "Ankara", "Many"]);
+});
+
+test("a moved paragraph mark in Word does not swallow the text after it", async () => {
+  const p = (text, mark = "") => `<w:p><w:pPr><w:rPr>${mark}</w:rPr></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const xml = p("One", '<w:moveFrom w:id="1" w:author="x"/>') + p("Two") + '<w:p><w:moveFrom w:id="2"><w:r><w:t>Old place</w:t></w:r></w:moveFrom></w:p>' + p("Three");
+  assert.deepEqual((await readDocx(zip({ "word/document.xml": xml }))).split("\n").filter(Boolean), ["One", "Two", "Three"]);
+});
+
+test("an answer of a kind that is not known yet is read, thinking is not", async () => {
+  const node = (parent, role, content) => ({ parent, message: { author: { role }, content } });
+  const [chat] = await readExport(file("conversations.json", [{ id: "1", mapping: {
+    a: node("c", "user", { content_type: "text", parts: ["Hi"] }), // the parents run in a circle
+    b: node("a", "assistant", { content_type: "thoughts", thoughts: [{ content: "hidden" }] }),
+    c: node("b", "assistant", { content_type: "rich_answer", blocks: [{ value: "Hello there." }] }) } }]));
+  assert.deepEqual(chat.messages.map((m) => m.text), ["Hi", "Hello there."]);
+});

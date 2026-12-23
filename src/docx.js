@@ -15,7 +15,7 @@ export async function readDocx(blob) {
   return all.map((xml) => {
     let text = "";
     // Left out: the second copy of a text box for old versions, and the old place of text that was moved
-    for (const [, end, t] of xml.replace(/<(mc:Fallback|w:moveFrom)(?=[\s>])[^>]*>.*?<\/\1>/gs, "").matchAll(/<(\/w:p|w:br|w:cr|w:tab|w:noBreakHyphen)(?=[\s/>])[^>]*>|<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)) {
+    for (const [, end, t] of xml.replace(/<w:moveFrom\s[^>]*\/>/g, "").replace(/<(mc:Fallback|w:moveFrom)(?=[\s>])[^>]*>.*?<\/\1>/gs, "").matchAll(/<(\/w:p|w:br|w:cr|w:tab|w:noBreakHyphen)(?=[\s/>])[^>]*>|<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)) {
       text += t !== undefined ? decode(t) : { "/w:p": "\n", "w:tab": " ", "w:noBreakHyphen": "-" }[end] ?? "\n";
     }
     return text;

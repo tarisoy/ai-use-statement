@@ -34,6 +34,21 @@ test("sentences end where they should", () => {
   assert.deepEqual(sentences("“Is it hot?” she asked. No!"), ["“Is it hot?” she asked.", "No!"]);
 });
 
+test("a number, no and al end a sentence, 3. and No. 5 do not", () => {
+  assert.equal(sentences("It began in 2019. The answer is no. Then we left.").length, 3);
+  assert.equal(sentences("Bunu eline al. Sonra git.").length, 2);
+  assert.equal(sentences("See No. 5 on page 3. Kaya et al. (2020) agree.").length, 1);
+});
+
+test("letters that a PDF joins and the numbers of footnotes", () => {
+  assert.deepEqual(words("The ﬁrst eﬀect²"), ["the", "first", "effect"]);
+});
+
+test("lines of a PDF are joined before names and nouns too", () => {
+  const [a, b, c] = paragraphs("The effect was measured in our street by Dr\nAhmet Kaya in the summer of that year with\nTurkish colleagues, who found it was cooler.\nResults\nIn winter the difference was small, and\nInstruments showed noise.");
+  assert.deepEqual([a.length, a[0].slice(-34), b, c.length], [1, "colleagues, who found it was cooler.".slice(-34), ["Results"], 1]);
+});
+
 test("lines broken to fit a page are joined", () => {
   assert.deepEqual(paragraphs("One sen-\ntence over\nthree lines.\nA heading\n\nNext one."), [["One sentence over three lines."], ["A heading"], ["Next one."]]);
 });
@@ -55,6 +70,27 @@ test("own text that the AI corrected stays the person's", async () => {
 
 test("an answer that was pasted back later stays the AI's", async () => {
   assert.deepEqual(await labels(AI, me("What is it?", 1), ai(AI, 2), me(`Make it shorter: ${AI}`, 3), ai("Trees cool streets.", 4)), ["copied"]);
+});
+
+test("an answer that was pasted back and changed again stays the AI's", async () => {
+  assert.deepEqual(await labels(EDITED, ai(AI, 1), me(`Make it shorter: ${AI}`, 2), ai(EDITED, 3)), ["copied"]);
+  assert.deepEqual(await labels(AI, ai(AI, 1), me(`Say it again: ${EDITED}`, 2), ai("Fine.", 3)), ["copied"]);
+});
+
+test("a sentence that the AI made shorter is not the person's wording", async () => {
+  const short = AI.replace(", slow the wind", "");
+  const [row] = await trace([short], [{ messages: [me(AI, 1), ai(short, 2)] }]);
+  assert.equal(row.label, "polished");
+});
+
+test("a short answer in a long text of one's own", async () => {
+  const own = Array.from({ length: 300 }, (_, i) => `On day ${i} the city street and the ground were measured, and they gave us number ${i * 7} for the wind and water.`).join(" ");
+  assert.equal((await labels(`${own} ${AI}`, ai(AI, 1))).at(-1), "copied");
+});
+
+test("an own sentence knows the answer that is closest, for a correction by hand", async () => {
+  const [row] = await trace([EDITED], [{ messages: [me(EDITED, 1), ai(AI, 2)] }]);
+  assert.deepEqual([row.label, row.own.m, row.ref.m], ["own", 0, 1]);
 });
 
 test("the first of two equal answers is the source", async () => {

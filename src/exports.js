@@ -3,6 +3,8 @@
 // `prompt` is the message that an answer replies to; `files` are uploads whose content is not in the export.
 import { unzip } from "./zip.js";
 
+// Thinking, searches, code that ran and its results. A type that is not known is read: better one text too many than an answer missed.
+const NOT_SAID = /^(thoughts|reasoning_recap|code|execution_output|computer_output|tether_\w+|system_error|model_editable_context|user_editable_context)$/;
 const CONVERSATIONS = /(^|\/)conversations(-\d+)?\.json$/i;
 
 /** Chats of one dropped file; `null` if it is no export. */
@@ -40,9 +42,10 @@ function chatgpt(c) {
     for (const f of m.metadata?.attachments || []) files.add(f.name);
     const canvas = /^canmore\./.test(m.recipient);
     if (role === "ai" && !canvas && (m.recipient || "all") !== "all") continue; // a search or a script
-    const { content_type: type, parts, text = "" } = m.content || {};
-    if (!/^(text|multimodal_text)$/.test(type) && !canvas) continue; // thinking, code that ChatGPT runs
-    const raw = [...(parts || []).map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean).join("\n");
+    const { content_type: type, parts, text = "", ...others } = m.content || {};
+    if (NOT_SAID.test(type) && !canvas) continue;
+    const said = [...(parts || []).map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean);
+    const raw = (said.length || /^(text|multimodal_text)$/.test(type) ? said : texts(others)).join("\n");
     const clean = (canvas ? parsed(raw) : raw).replace(/\ue200.*?\ue201|【[^】]*】/gs, "").trim(); // source marks
     if (!clean) continue;
     const message = { role, text: clean, time: 1000 * (m.create_time || c.create_time || 0) };
@@ -52,8 +55,10 @@ function chatgpt(c) {
   }
   for (const [id, message] of kept) {
     if (message.role !== "ai") continue;
-    for (let at = c.mapping[id].parent; at && !message.prompt; at = c.mapping[at]?.parent) {
+    const seen = new Set();
+    for (let at = c.mapping[id].parent; at && !message.prompt && !seen.has(at); at = c.mapping[at]?.parent) {
       if (kept.get(at)?.role === "me") message.prompt = kept.get(at);
+      seen.add(at);
     }
   }
   const id = c.conversation_id || c.id;
@@ -65,7 +70,7 @@ function claude(c) {
   let prompt;
   for (const m of c.chat_messages) {
     const role = m.sender === "human" ? "me" : "ai", time = Date.parse(m.created_at || c.created_at);
-    const parts = (m.content || []).flatMap((p) => (p.type === "text" ? [p.text] : p.type === "tool_use" ? texts(p.input) : []));
+    const parts = (m.content || []).flatMap((p) => (p.type === "text" ? [p.text] : p.type === "tool_use" ? texts(p.input) : /^(thinking|redacted_thinking|tool_result|token_budget|flag|image)$/.test(p.type) ? [] : [p.text ?? ""]));
     const text = (parts.join("\n") || m.text || "").trim();
     for (const f of m.files || []) files.add(f.file_name);
     for (const f of m.attachments || []) {

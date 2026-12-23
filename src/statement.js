@@ -45,11 +45,11 @@ const together = (...texts) => texts.join(" ").replace(/。 /g, "。");
 /** The short statement, one string per paragraph, with a `blank` where the person still has to write. */
 export function shortStatement(work) {
   const { t, language } = work, f = facts(work);
-  if (!f.used.length) return [together(fill(t.sNothing, { all: f.all, sources: sources(work) }, language), blank(t.sNothingFill))];
+  if (!f.used.length) return [together(fill(t.sNothing, { all: f.all, sources: sources(work) }, language), ...(f.byHand ? [fill(t.byHand, { n: f.byHand }, language)] : []), blank(t.sNothingFill))];
   const tools = f.tools.map((x) => `${toolName(x.tool, x.models, work)}, ${dates(x.dates, work)}`).join("; ");
   return [
     together(fill(t.sTools, { tools }), fill(t.sPurpose, { purposes: listOf(f.purposes, work) })),
-    fill(t.sCounts, f, language),
+    f.byHand ? together(fill(t.sCounts, f, language), fill(t.byHand, { n: f.byHand }, language)) : fill(t.sCounts, f, language),
     together(fill(t.sCheck, { check: work.check.trim() || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
   ];
 }
@@ -74,8 +74,10 @@ const same = (a, b) => words(a).join(" ") === words(b).join(" ");
 
 function chatTable(chat, work) {
   const { t, rows, uses } = work, use = uses.get(chat);
+  // A name that the person typed is about all chats with the tool, unless they had different models.
+  const models = unique(facts(work).used.filter((c) => c.tool === chat.tool).map((c) => modelsOf([c])));
   const table = [
-    [t.logTool, toolName(chat.tool, work.models[chat.tool] ?? modelsOf([chat]), work)],
+    [t.logTool, toolName(chat.tool, (models.length > 1 && modelsOf([chat])) || (work.models[chat.tool] ?? modelsOf([chat])), work)],
     [t.otherDate, dates(range(timesOf(chat)), work)],
     [t.logPurpose, listOf([...use.purposes], work)],
     ...(chat.url ? [[t.logLink, chat.url, t.linkNote]] : []),
