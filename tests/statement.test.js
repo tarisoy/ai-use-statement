@@ -45,6 +45,17 @@ test("labels changed by hand are counted and said", async () => {
   w.rows.find((r) => r.label === "edited").hand = "none";
   assert.equal(facts(w).edited, 0);
   assert.match(all(w), /changed by hand: 1\./);
+  assert.match(shortStatement(w)[1], /changed by hand: 1\./); // the copied text too
+});
+
+test("chats with different models keep their own in the log", async () => {
+  const w = await work("en"), [first] = w.chats, second = { ...first, id: "2", messages: first.messages.map((m) => ({ ...m, model: m.model && "other" })) };
+  w.chats = [first, second];
+  w.uses.set(second, { on: true, purposes: new Set(), why: "", check: "" });
+  w.models[first.tool] = "typed";
+  const tools = document(w).filter((b) => b.table).map((b) => b.table[0][1]);
+  assert.match(tools[1], /other/);
+  assert.doesNotMatch(tools.join(), /typed/);
 });
 
 test("without a used chat the statement does not say that no AI was used", async () => {

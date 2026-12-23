@@ -11,9 +11,10 @@ const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script
 const dictionary = new Intl.Segmenter(undefined, { granularity: "word" });
 
 /** Words, case folded. İ, I and ı are one letter here, so Turkish and English texts compare the same way.
- *  Marks that writers may leave out (Arabic vowels, joiners) do not count. */
+ *  Marks that writers may leave out (Arabic vowels, joiners) and the numbers of footnotes do not count.
+ *  NFKC takes apart what a PDF joins, such as ﬁ. */
 export function words(text) {
-  const list = text.normalize("NFC").toLowerCase().replace(/[\u0307\u0640\u064b-\u0652\u200c\u200d]/g, "").replace(/ı/g, "i").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+  const list = text.replace(/[¹²³⁰⁴-⁹]+/g, "").normalize("NFKC").toLowerCase().replace(/[\u0307\u0640\u064b-\u0652\u200c\u200d]/g, "").replace(/ı/g, "i").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
   return UNSPACED.test(text) ? list.flatMap((w) => (UNSPACED.test(w) ? Array.from(dictionary.segment(w), (x) => x.segment) : w)) : list;
 }
 
@@ -21,7 +22,7 @@ export function words(text) {
 const stem = (word) => word.slice(0, 5);
 export const stems = (text) => words(text).map(stem);
 
-const ABBREVIATION = /(?:^|[\s(])(?:\p{L}|\d+|al|bkz|vb|vd|vs|dr|prof|doç|yrd|öğr|mr|mrs|ms|st|no|nr|fig|eq|ch|pp|vol|ed|eds|çev|cf|bzw|vgl|abb|tab|usw|pág|cap|np|tzn|str|tzv|napr|bijv|blz|стр|рис|см|табл|напр|σελ|e\.g|i\.e|z\.b|ca|approx|örn|yy|sy|cilt)\.$/iu;
+const ABBREVIATION = /(?:^|[\s(])(?:\p{L}|\d{1,3}|et al|bkz|vb|vd|vs|dr|prof|doç|yrd|öğr|mr|mrs|ms|st|nr|fig|eq|ch|pp|vol|ed|eds|çev|cf|bzw|vgl|abb|tab|usw|pág|cap|np|tzn|str|tzv|napr|bijv|blz|стр|рис|см|табл|напр|σελ|e\.g|i\.e|z\.b|ca|approx|örn|yy|sy|cilt)\.$/iu;
 
 /** Thai has no full stop, only spaces between phrases: phrases are joined until they are long enough to compare. */
 function thai(line) {
@@ -41,7 +42,8 @@ export function sentences(text) {
     for (const m of line.matchAll(/[.!?…؟।॥۔]+["”’»)\]]*(?:\s*\[\d[\d,\s–-]*\])?\s+|[。！？]+["”’」』）]*\s*/g)) {
       const end = m.index + m[0].length;
       const before = line.slice(start, end).trimEnd();
-      if (/^\p{Ll}/u.test(line.slice(end)) || (/\.$/.test(before) && ABBREVIATION.test(before))) continue;
+      const next = line.slice(end);
+      if (/^\p{Ll}/u.test(next) || (/\.$/.test(before) && (ABBREVIATION.test(before) || (/(^|\s)no\.$/i.test(before) && /^\d/.test(next))))) continue;
       out.push(before.trim());
       start = end;
     }
@@ -71,6 +73,7 @@ export class Matcher {
     this.count = new Map();
     this.total = 0;
     this.items.forEach(({ stems: s }, i) => {
+      this.total += s.length;
       for (const w of s) this.count.set(w, (this.count.get(w) || 0) + 1);
       for (let j = 0; j + 2 < s.length; j++) {
         const key = `${s[j]} ${s[j + 1]} ${s[j + 2]}`;

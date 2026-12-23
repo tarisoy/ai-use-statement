@@ -23,6 +23,7 @@ let t = WORDS[language];
 let doc = null; // {name, list: [[sentence, ...], ...]}, without a name if it was pasted
 let chats = [];
 let shown, rows = [], uses = new Map(), run = 0;
+let hands = new Map(); // labels changed by hand, also while the text is replaced by a newer version
 const answers = { models: {}, check: "", notFor: [] };
 const work = () => ({ rows, chats: shown.chats, uses, ...answers, t, language });
 
@@ -42,7 +43,7 @@ async function pause(text) {
 }
 
 async function take(files) {
-  let bad = "";
+  const bad = { badDoc: [], badChats: [] }, texts = [];
   for (const file of files) {
     const isChat = /\.(zip|json)$/i.test(file.name);
     try {
@@ -54,22 +55,27 @@ async function take(files) {
         for (const chat of read) { // of a chat that is there twice, keep the one that went on longer
           const old = known.get(chat.id);
           if (old && old.messages.length >= chat.messages.length) continue;
-          if (uses.has(old)) uses.set(chat, uses.get(old));
+          if (uses.has(old)) { uses.set(chat, uses.get(old)); uses.delete(old); }
           known.set(chat.id, chat);
         }
         chats = [...known.values()];
       } else {
         const text = await readDocument(file);
         if (!text?.trim()) throw new Error("no text");
-        doc = { name: file.name, list: paragraphs(text) };
+        texts.push({ name: file.name, list: paragraphs(text) });
       }
     } catch (error) {
       console.warn(error);
-      bad ||= fill(isChat ? t.badChats : t.badDoc, { name: file.name });
+      bad[isChat ? "badChats" : "badDoc"].push(file.name);
     }
   }
+  // Several texts at once are the parts of one work.
+  if (texts.length) doc = { name: texts.map((x) => x.name).join(", "), list: texts.flatMap((x) => x.list) };
   await update();
-  if (bad) say(bad, true);
+  const message = Object.entries(bad).filter(([, names]) => names.length).map(([key, names]) => fill(t[key], { name: names.join(", ") })).join(" ");
+  if (!message) return;
+  say(message, true);
+  $("status").scrollIntoView({ block: "center" });
 }
 
 /** Compares again after a change of the text or of the chats. */
@@ -78,19 +84,35 @@ async function update() {
   const example = !doc && !chats.length && exampleOf(t);
   const next = example ? { example, list: paragraphs(example.text), chats: example.chats } : { list: doc?.list || [], chats };
   let n = 0;
-  const result = await trace(next.list.flat(), next.chats, () => pause(() => fill(t.comparing, { n: ++n, all: next.chats.length }, language)));
+  const result = await trace(next.list.flat(), next.chats, () => { n++; return pause(() => fill(t.comparing, { n, all: next.chats.length }, language)); });
   if (mine !== run) return; // a newer change is being compared
-  if (shown?.example || example) uses = new Map();
+  // What the person said about a sentence stays, as long as the comparison says the same about it.
+  const same = (row) => [row.text, row.label, row.ref?.chat.id].join("\n");
+  for (const row of rows) row.hand ? hands.set(same(row), row.hand) : hands.delete(same(row));
+  if (shown?.example || example) { uses = new Map(); hands = new Map(); answers.models = {}; }
   shown = next;
   rows = result;
-  for (const chat of shown.chats) {
-    const labels = new Set(exchanges(chat, rows).flatMap((x) => x.rows.map(labelOf)));
-    if (!labels.size || uses.has(chat)) continue;
-    uses.set(chat, { on: true, why: "", check: "", purposes: new Set([labels.has("polished") && "language", (labels.has("copied") || labels.has("edited")) && "draft"].filter(Boolean)) });
+  for (const row of rows) row.hand = hands.get(same(row));
+  if (doc) for (const [chat, use] of uses) {
+    const found = rows.filter((r) => traced(r, chat));
+    if (!found.length && !use.idea) uses.delete(chat); // it belonged to another text
+    if (!use.on) for (const row of found) row.hand = "none";
   }
-  say(example ? "" : !chats.length ? t.waitChats : !doc ? t.waitDoc : "");
+  for (const chat of shown.chats) if (!uses.has(chat)) useOf(chat);
+  drawStatus();
   draw();
   if (doc && chats.length) $("work").scrollIntoView(); // on a phone the result is below the forms
+}
+
+/** What the person says about a chat, with a first guess at the purpose; nothing for a chat without a trace. */
+function useOf(chat) {
+  const labels = new Set(exchanges(chat, rows).flatMap((x) => x.rows.map(labelOf)));
+  if (labels.size) uses.set(chat, { on: true, why: "", check: "", purposes: new Set([labels.has("polished") && "language", (labels.has("copied") || labels.has("edited")) && "draft"].filter(Boolean)) });
+}
+
+function drawStatus() {
+  const f = facts(work());
+  say(shown.example ? "" : !chats.length ? t.waitChats : !doc ? t.waitDoc : ["copied", "edited", "polished", "rest"].map((key) => `${t[key === "rest" ? "none" : key]}: ${f[key].toLocaleString(language)}`).join(", "));
 }
 
 // ---- the marked text ----
@@ -103,7 +125,7 @@ function drawText() {
     const label = labelOf(rows[i]), group = groupOf(label);
     const span = el("span", { className: label, textContent: text });
     span.dataset.i = i++;
-    if (group !== "rest") Object.assign(span, { tabIndex: 0, role: "button" });
+    if (group !== "rest") Object.assign(span, { tabIndex: 0, role: "button", title: t[label] });
     return [span, /[。！？」』）]$/.test(text) ? "" : " "];
   }))));
   drawTabs();
@@ -133,27 +155,33 @@ function openNote(i, scroll) {
   span.className = `${label} at`;
   const list = el("dl");
   const add = (name, text) => text && list.append(el("div", {}, el("dt", { textContent: name }), el("dd", { dir: "auto", textContent: text })));
-  if (row.ref && label !== "none") {
-    const answer = row.ref.chat.messages[row.ref.m];
+  const ref = label === "own" ? row.own : row.ref;
+  if (ref && label !== "none") {
+    const message = ref.chat.messages[ref.m];
     if (row.own) add(t.inMine, closest(row.text, row.own.chat.messages[row.own.m].text));
-    add(label === "own" ? t.inMine : t.inAnswer, closest(row.text, answer.text));
-    add(t.from, [row.ref.chat.title || t.untitled, latin(row.ref.chat.tool, language), answer.time > 0 && new Date(answer.time).toLocaleDateString(language, { dateStyle: "long" })].filter(Boolean).join(", "));
+    if (row.ref) add(t.inAnswer, closest(row.text, row.ref.chat.messages[row.ref.m].text));
+    add(t.from, [ref.chat.title || t.untitled, latin(ref.chat.tool, language), message.time > 0 && new Date(message.time).toLocaleDateString(language, { dateStyle: "long" })].filter(Boolean).join(", "));
   }
   const pick = (value) => el("button", {
     textContent: t[value], ariaPressed: String(value === label),
     onclick: () => {
       row.hand = value === row.label ? undefined : value;
-      if (row.ref && uses.has(row.ref.chat)) uses.get(row.ref.chat).on = exchanges(row.ref.chat, rows).length > 0;
+      const chat = row.ref?.chat, use = uses.get(chat);
+      if (use) Object.assign(use, { on: use.idea || exchanges(chat, rows).length > 0, before: undefined });
+      else if (chat) useOf(chat);
       drawAgain();
       openNote(i);
     },
   });
   const choices = [...(row.ref ? ["copied", "edited", "polished"] : []), row.label === "own" ? "own" : "none"];
-  const note = el("div", { id: "note" }, el("div", { textContent: t[label] + (row.hand ? ` (${t.byHandMark})` : "") }), list,
-    el("div", { className: "row" }, ...(label === "short" ? [] : [t.wrong, ...choices.map(pick)]), el("button", { textContent: t.close, onclick: () => { note.remove(); span.classList.remove("at"); span.focus(); } })));
+  const shut = () => { note.remove(); span.classList.remove("at"); span.focus(); };
+  const note = el("div", { id: "note", tabIndex: -1, role: "group", ariaLabel: t[label], onkeydown: (e) => { if (e.key === "Escape") shut(); } }, el("div", { textContent: t[label] + (row.hand ? ` (${t.byHandMark})` : "") }), list,
+    el("div", { className: "row" }, ...(label === "short" ? [] : [t.wrong, ...choices.map(pick)]), el("button", { textContent: t.close, onclick: shut })));
   note.dataset.i = i;
   note.style.borderColor = `var(--${groupOf(label)})`;
   span.closest("p").after(note);
+  if (groupOf(label) === "rest") span.tabIndex = -1; // so that the focus can come back to it
+  note.focus({ preventScroll: true });
   if (scroll) $("sheet").scrollTo({ top: span.offsetTop - 60, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
 }
 
@@ -165,8 +193,8 @@ function drawChats() {
   $("used").replaceChildren(...(list.length ? list.map(drawChat) : [el("p", { className: "chat soft", textContent: t.noChats })]));
 }
 
-/** Sentences that the comparison linked to this chat, whatever was changed by hand. */
-const traced = (row, chat) => row.ref?.chat === chat && groupOf(row.label) !== "rest";
+/** Sentences that the comparison or the person linked to this chat. */
+const traced = (row, chat) => row.ref?.chat === chat && (groupOf(row.label) !== "rest" || groupOf(labelOf(row)) !== "rest");
 
 const dateOf = (chat) => {
   const time = chat.messages.find((m) => m.time > 0)?.time;
@@ -183,11 +211,18 @@ function drawChat(chat) {
   const found = rows.filter((r) => traced(r, chat));
   const box = el("div", { className: `chat${use.on ? "" : " off"}` });
   // Taking a chat out means that its matches are chance: its sentences lose their label too.
-  const tick = el("input", { type: "checkbox", checked: use.on, onchange: (e) => { use.on = e.target.checked; for (const r of found) r.hand = use.on ? undefined : "none"; drawAgain(); } });
+  const id = shown.chats.indexOf(chat);
+  const tick = el("input", { id: `use-${id}`, type: "checkbox", checked: use.on, onchange: (e) => {
+    use.on = e.target.checked;
+    if (!use.on) use.before = new Map(found.map((r) => [r, r.hand]));
+    for (const r of new Set([...found, ...(use.before?.keys() ?? [])])) r.hand = !use.on ? "none" : use.before ? use.before.get(r) : r.hand;
+    if (use.on && !exchanges(chat, rows).length) use.idea = true; // used, although every match was chance
+    drawAgain();
+  } });
   const area = (name, key) => el("label", {}, name, el("textarea", { dir: "auto", value: use[key], oninput: (e) => { use[key] = e.target.value; drawPaper(); } }));
   const given = found.filter((r) => r.label !== "polished");
   const mine = given.length && el("label", { className: "tick" }, el("input", {
-    type: "checkbox", checked: given.every((r) => r.hand === "polished"),
+    id: `mine-${id}`, type: "checkbox", checked: given.every((r) => r.hand === "polished"),
     onchange: (e) => { for (const r of given) r.hand = e.target.checked ? "polished" : undefined; use.purposes.add("language"); drawAgain(); },
   }), t.mineAll);
   box.append(
@@ -213,7 +248,7 @@ function drawSearch() {
   const list = shown.chats.filter((c) => !exchanges(c, rows).length && (c.title.toLocaleLowerCase(language).includes(word) || c.messages.some((m) => m.text.toLocaleLowerCase(language).includes(word))));
   $("found").replaceChildren(...list.slice(0, MAX).map((chat) => el("label", { className: "tick" }, el("input", {
     type: "checkbox", checked: Boolean(uses.get(chat)),
-    onchange: (e) => { e.target.checked ? uses.set(chat, { on: true, purposes: new Set(), why: "", check: "" }) : uses.delete(chat); drawChats(); drawEnd(); },
+    onchange: (e) => { e.target.checked ? uses.set(chat, { on: true, idea: true, purposes: new Set(), why: "", check: "" }) : uses.delete(chat); drawChats(); drawEnd(); },
   }), el("span", {}, chat.title || t.untitled, el("span", { className: "soft", textContent: ` (${[latin(chat.tool, language), dateOf(chat)].filter(Boolean).join(", ")})` })))),
   list.length ? "" : t.findNone, list.length > MAX ? fill(t.findMore, { n: list.length - MAX }, language) : "");
 }
@@ -244,7 +279,11 @@ function save(blob, name) {
 
 // ---- everything together ----
 
-function drawAgain() { drawText(); drawChats(); drawEnd(); }
+function drawAgain() {
+  const at = document.activeElement?.id;
+  drawText(); drawChats(); drawEnd();
+  if (at && document.activeElement?.id !== at) $(at)?.focus({ preventScroll: true });
+}
 
 function draw() {
   Object.assign(document.documentElement, { lang: language, dir: isRtl(language) ? "rtl" : "ltr" });
@@ -272,19 +311,21 @@ $("language").onchange = (e) => {
   language = e.target.value;
   t = WORDS[language];
   try { localStorage.setItem(KEY, language); } catch { /* the choice then lasts as long as the page is open */ }
-  shown.example ? update() : draw();
+  if (shown.example) return update();
+  drawStatus();
+  draw();
 };
 $("doc-file").onchange = $("chat-file").onchange = (e) => { take([...e.target.files]); e.target.value = ""; };
 $("doc-paste").onchange = (e) => {
   if (e.target.value.trim()) { doc = { list: paragraphs(e.target.value) }; e.target.value = ""; update(); }
 };
 $("doc-paste").onpaste = (e) => setTimeout(() => e.target.onchange({ target: e.target }));
-$("doc-loaded").lastChild.onclick = () => { doc = null; update(); };
-$("chats-loaded").lastChild.onclick = () => { chats = []; uses = new Map(); update(); };
+$("doc-loaded").lastChild.onclick = async () => { doc = null; await update(); $("doc-file").focus(); };
+$("chats-loaded").lastChild.onclick = async () => { chats = []; uses = new Map(); answers.models = {}; await update(); $("chat-file").focus(); };
 $("other-form").onsubmit = (e) => {
   e.preventDefault();
   const [tool, model, date, prompt, answer] = ["tool", "model", "date", "prompt", "answer"].map((k) => $(`other-${k}`).value.trim());
-  const time = date ? new Date(`${date}T12:00`).getTime() : 0; // without a date, the answer counts as the older text
+  const time = date ? new Date(`${date}T00:00`).getTime() : 0; // without a time, the answer counts as the older text
   const me = { role: "me", text: prompt, time };
   chats.push({ id: `${tool} ${Date.now()}`, tool, title: prompt.split("\n")[0].slice(0, 80), url: "", files: [], messages: [...(prompt ? [me] : []), { role: "ai", text: answer, time, model, prompt: prompt ? me : undefined }] });
   $("other-prompt").value = $("other-answer").value = "";

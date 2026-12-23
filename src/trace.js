@@ -4,7 +4,7 @@ import { MIN_WORDS, Matcher, commonWeight, sentences, stems, words } from "./mat
 // copied    an answer has the same words in the same order
 // edited    it comes from an answer and was changed afterwards
 // polished  the person wrote it to the AI first, and the answer changed its wording
-// own       the person wrote it to the AI first, and no answer comes closer to it
+// own       the person wrote it to the AI before any answer had it, and no answer comes closer to it
 // none      no trace in these chats
 // short     fewer than six words: labelled only next to a sentence from the same answer
 export const LABELS = ["copied", "edited", "polished", "own", "none", "short"];
@@ -23,13 +23,16 @@ export async function trace(list, chats, pause = () => {}) {
     const from = answers.matches(i);
     const best = from.filter((x) => x.score > from[0].score - 0.02) // equally good: the first one is the source
       .sort((x, y) => message(x.ref).time - message(y.ref).time)[0];
-    // Text that the person sent before that answer was theirs. Text sent after it may be the answer, pasted back.
-    const before = mine.matches(i).find((x) => !best || message(x.ref).time <= message(best.ref).time);
+    // Text that the person sent before every answer that has it was theirs. Text sent later may be an answer, pasted back.
+    const first = from.reduce((time, x) => Math.min(time, message(x.ref).time), Infinity);
+    const own = mine.matches(i).find((x) => message(x.ref).time <= first);
     const isShort = words(text).length < MIN_WORDS;
-    if (!best) return { text, label: before ? "own" : isShort ? "short" : "none", ref: before?.ref };
-    if (before && before.score >= best.score - 0.001) return { text, label: "own", ref: before.ref };
-    if (before) return { text, label: "polished", ref: best.ref, own: before.ref };
-    return { text, label: join(message(best.ref).text).includes(join(text)) ? "copied" : "edited", ref: best.ref };
+    if (!best) return { text, label: own ? "own" : isShort ? "short" : "none", own: own?.ref };
+    const has = (ref) => join(message(ref).text).includes(join(text));
+    if (!own) return { text, label: has(best.ref) ? "copied" : "edited", ref: best.ref };
+    // A sentence that the AI made shorter has only words of the person, but the person did not write it like that.
+    const theirs = own.score < best.score - 0.001 || (has(best.ref) && !has(own.ref));
+    return { text, label: theirs ? "polished" : "own", ref: best.ref, own: own.ref };
   });
   // A heading or a short list item says nothing alone, but it does beside a sentence from the same answer.
   for (const step of [1, -1]) {

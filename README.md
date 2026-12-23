@@ -40,12 +40,12 @@ Measured on texts that were not used to set the limits:
 
 | | Found | False alarms |
 |---|---|---|
-| Sentences kept as they were | 99.5% | |
-| Lightly edited sentences | 88.0% | 1.3% |
-| Sentences rewritten by a person | 10.8% | |
-| Student essays against AI essays on the same topics | | 3.7% |
+| Sentences kept as they were | 99.9% | |
+| Lightly edited sentences | 88.6% | 1.5% |
+| Sentences rewritten by a person | 10.9% | |
+| Student essays against AI essays on the same topics | | 3.8% |
 
-When students' own sentences were corrected, 95.7% stayed marked as theirs. Details and limits: [docs/accuracy.md](docs/accuracy.md).
+When students' own sentences were corrected, 96.6% stayed marked as theirs. When an answer was pasted back into a chat and changed again, 99.2% stayed marked as the AI's. Details and limits: [docs/accuracy.md](docs/accuracy.md).
 
 An export of 100 MB (5,257 chats) and a thesis of 40,000 words took 20 seconds on a computer with two cores.
 

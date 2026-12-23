@@ -10,6 +10,7 @@ const me = (text, time) => ({ role: "me", text, time }), ai = (text, time) => ({
 const cases = {
   "the person's text, corrected by the AI": (p) => [me(p.draft, 1), ai(p.corrected, 2)],
   "the AI's text, pasted back by the person": (p) => [ai(p.corrected, 1), me(p.corrected, 2), ai("Thanks!", 3)],
+  "the AI's text, pasted back and changed by the AI": (p) => [ai(p.draft, 1), me(p.draft, 2), ai(p.corrected, 3)],
 };
 for (const [name, messages] of Object.entries(cases)) {
   const count = {};
