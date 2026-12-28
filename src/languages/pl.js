@@ -45,6 +45,7 @@ export const pl = {
   close: "Zamknij",
   chatsTitle: "Użyte rozmowy",
   chatsLead: "Rozmowy, które zostawiły ślad w tekście, są już zaznaczone.",
+  notSaved: "Ta strona nie zapisuje tego, co wpisujesz. Po zamknięciu lub odświeżeniu zaczynasz od nowa, więc najpierw pobierz plik Word.",
   noChats: "Żadna rozmowa nie zostawiła śladu w tekście.",
   fPurpose: "Do czego posłużyła?",
   fWhy: "Co zostało bez zmian, co się zmieniło i dlaczego?",

@@ -45,6 +45,7 @@ export const id = {
   close: "Tutup",
   chatsTitle: "Obrolan yang dipakai",
   chatsLead: "Obrolan yang meninggalkan jejak dalam teks sudah dicentang.",
+  notSaved: "Halaman ini tidak menyimpan isian Anda. Jika ditutup atau dimuat ulang, Anda mulai dari awal, jadi unduh dulu berkas Word.",
   noChats: "Tidak ada obrolan yang meninggalkan jejak dalam teks.",
   fPurpose: "Dipakai untuk apa?",
   fWhy: "Apa yang dipertahankan, apa yang diubah, dan mengapa?",

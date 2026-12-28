@@ -45,6 +45,7 @@ export const sk = {
   close: "Zavrieť",
   chatsTitle: "Použité konverzácie",
   chatsLead: "Konverzácie, ktoré v texte zanechali stopu, sú už zaškrtnuté.",
+  notSaved: "Stránka neukladá, čo vyplníte. Ak ju zavriete alebo znova načítate, začínate odznova, preto si najprv stiahnite súbor Word.",
   noChats: "Žiadna konverzácia nezanechala v texte stopu.",
   fPurpose: "Na čo ste ju použili?",
   fWhy: "Čo ste ponechali, čo ste zmenili a prečo?",

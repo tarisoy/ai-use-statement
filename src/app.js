@@ -5,7 +5,7 @@ import { pieces, writeDocx } from "./docx.js";
 import { readExport } from "./exports.js";
 import { CHECKED, WORDS, firstLanguage, isRtl, latin, nameOf } from "./languages.js";
 import { blanks, document as wordDocument, exchanges, facts, fill, labelOf, shortStatement } from "./statement.js";
-import { closest, trace } from "./trace.js";
+import { FROM_AI, closest, trace } from "./trace.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -99,6 +99,8 @@ async function update() {
     if (!use.on) for (const row of found) row.hand = "none";
   }
   for (const chat of shown.chats) if (!uses.has(chat)) useOf(chat);
+  // A pasted answer was added to be declared, with or without a trace.
+  for (const chat of shown.chats) if (chat.typed) uses.set(chat, { on: true, purposes: new Set(), why: "", check: "", ...uses.get(chat), idea: true });
   drawStatus();
   draw();
   if (doc && chats.length) $("work").scrollIntoView(); // on a phone the result is below the forms
@@ -112,12 +114,14 @@ function useOf(chat) {
 
 function drawStatus() {
   const f = facts(work());
-  say(shown.example ? "" : !chats.length ? t.waitChats : !doc ? t.waitDoc : ["copied", "edited", "polished", "rest"].map((key) => `${t[key === "rest" ? "none" : key]}: ${f[key].toLocaleString(language)}`).join(", "));
+  say(shown.example ? "" : !chats.length ? t.waitChats : !doc ? t.waitDoc : GROUPS.map((group) => `${nameOfGroup(group)}: ${f[group].toLocaleString(language)}`).join(", "));
 }
 
 // ---- the marked text ----
 
-const groupOf = (label) => (["copied", "edited", "polished"].includes(label) ? label : "rest");
+const GROUPS = [...FROM_AI, "rest"];
+const groupOf = (label) => (FROM_AI.includes(label) ? label : "rest");
+const nameOfGroup = (group) => t[group === "rest" ? "none" : group];
 
 function drawText() {
   let i = 0;
@@ -133,8 +137,8 @@ function drawText() {
 
 function drawTabs() {
   const f = facts(work());
-  $("tabs").replaceChildren(...["copied", "edited", "polished", "rest"].map((group) => {
-    const button = el("button", { onclick: () => jump(group) }, el("b", { textContent: f[group].toLocaleString(language) }), t[group === "rest" ? "none" : group]);
+  $("tabs").replaceChildren(...GROUPS.map((group) => {
+    const button = el("button", { onclick: () => jump(group) }, el("b", { textContent: f[group].toLocaleString(language) }), nameOfGroup(group));
     button.style.background = `var(--${group})`;
     return button;
   }));
@@ -173,7 +177,7 @@ function openNote(i, scroll) {
       openNote(i);
     },
   });
-  const choices = [...(row.ref ? ["copied", "edited", "polished"] : []), row.label === "own" ? "own" : "none"];
+  const choices = [...(row.ref ? FROM_AI : []), row.label === "own" ? "own" : "none"];
   const shut = () => { note.remove(); span.classList.remove("at"); span.focus(); };
   const note = el("div", { id: "note", tabIndex: -1, role: "group", ariaLabel: t[label], onkeydown: (e) => { if (e.key === "Escape") shut(); } }, el("div", { textContent: t[label] + (row.hand ? ` (${t.byHandMark})` : "") }), list,
     el("div", { className: "row" }, ...(label === "short" ? [] : [t.wrong, ...choices.map(pick)]), el("button", { textContent: t.close, onclick: shut })));
@@ -203,7 +207,7 @@ const dateOf = (chat) => {
 
 function drawChat(chat) {
   const use = uses.get(chat), its = exchanges(chat, rows).flatMap((x) => x.rows);
-  const counts = ["copied", "edited", "polished"].map((label) => [label, its.filter((r) => labelOf(r) === label)]).filter(([, l]) => l.length).map(([label, l]) => {
+  const counts = FROM_AI.map((label) => [label, its.filter((r) => labelOf(r) === label)]).filter(([, l]) => l.length).map(([label, l]) => {
     const button = el("button", { className: "count", textContent: `${t[label]}: ${l.length.toLocaleString(language)}`, onclick: () => { $("work").scrollIntoView(); openNote(rows.indexOf(l[0]), true); } });
     button.style.background = `var(--${label})`;
     return button;
@@ -219,7 +223,7 @@ function drawChat(chat) {
     if (use.on && !exchanges(chat, rows).length) use.idea = true; // used, although every match was chance
     drawAgain();
   } });
-  const area = (name, key) => el("label", {}, name, el("textarea", { dir: "auto", value: use[key], oninput: (e) => { use[key] = e.target.value; drawPaper(); } }));
+  const area = (name, key) => el("label", {}, name, el("textarea", { dir: "auto", value: use[key], required: key === "why", oninput: (e) => { use[key] = e.target.value; drawPaper(); } }));
   const given = found.filter((r) => r.label !== "polished");
   const mine = given.length && el("label", { className: "tick" }, el("input", {
     id: `mine-${id}`, type: "checkbox", checked: given.every((r) => r.hand === "polished"),
@@ -228,7 +232,7 @@ function drawChat(chat) {
   box.append(
     el("div", {}, el("label", { className: "tick" }, tick, el("span", {}, el("h3", { dir: "auto", textContent: chat.title || t.untitled }), el("span", { className: "soft", textContent: [latin(chat.tool, language), dateOf(chat)].filter(Boolean).join(", ") }))), el("div", { className: "counts" }, ...counts),
       its.length === 1 && labelOf(its[0]) === "edited" ? el("p", { className: "small", textContent: t.single }) : null),
-    el("div", { className: "fields" },
+    el("div", { className: "fields", role: "group", ariaLabel: chat.title || t.untitled },
       its.length && chat.files.length ? el("p", { className: "warn", textContent: fill(t.files, { names: chat.files.join(", ") }) }) : null,
       el("div", {}, t.fPurpose, chips(use.purposes, drawPaper)), area(t.fWhy, "why"), area(t.fCheck, "check"), mine || null));
   return box;
@@ -257,7 +261,7 @@ function drawSearch() {
 
 function drawEnd() {
   $("models").replaceChildren(...facts(work()).tools.map(({ tool, models }) => el("label", {}, `${tool}: ${t.otherModel}`,
-    el("input", { value: models, oninput: (e) => { answers.models[tool] = e.target.value.trim(); drawPaper(); } }))));
+    el("input", { value: models, required: true, oninput: (e) => { answers.models[tool] = e.target.value.trim(); drawPaper(); } }))));
   const set = new Set(answers.notFor);
   $("not-for").replaceWith(Object.assign(chips(set, () => { answers.notFor = [...set]; drawPaper(); }), { id: "not-for" }));
   drawPaper();
@@ -287,7 +291,7 @@ function drawAgain() {
 
 function draw() {
   Object.assign(document.documentElement, { lang: language, dir: isRtl(language) ? "rtl" : "ltr" });
-  document.title = t.sTitle;
+  document.title = `${t.sTitle} – ${t.title}`; // says in a search result what the page does
   $("language").value = language;
   $("language").ariaLabel = t.language;
   $("unchecked").hidden = CHECKED.includes(language);
@@ -327,7 +331,7 @@ $("other-form").onsubmit = (e) => {
   const [tool, model, date, prompt, answer] = ["tool", "model", "date", "prompt", "answer"].map((k) => $(`other-${k}`).value.trim());
   const time = date ? new Date(`${date}T00:00`).getTime() : 0; // without a time, the answer counts as the older text
   const me = { role: "me", text: prompt, time };
-  chats.push({ id: `${tool} ${Date.now()}`, tool, title: prompt.split("\n")[0].slice(0, 80), url: "", files: [], messages: [...(prompt ? [me] : []), { role: "ai", text: answer, time, model, prompt: prompt ? me : undefined }] });
+  chats.push({ id: `${tool} ${Date.now()}`, tool, title: prompt.split("\n")[0].slice(0, 80), url: "", files: [], typed: true, messages: [...(prompt ? [me] : []), { role: "ai", text: answer, time, model, prompt: prompt ? me : undefined }] });
   $("other-prompt").value = $("other-answer").value = "";
   update();
 };

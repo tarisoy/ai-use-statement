@@ -45,6 +45,7 @@ export const fil = {
   close: "Isara",
   chatsTitle: "Mga chat na ginamit mo",
   chatsLead: "May tsek na ang mga chat na nag-iwan ng bakas sa teksto.",
+  notSaved: "Hindi sine-save ng pahinang ito ang inilalagay mo. Kapag isinara o ni-reload mo ito, uulit ka sa simula, kaya i-download muna ang Word file.",
   noChats: "Walang chat na nag-iwan ng bakas sa teksto.",
   fPurpose: "Para saan mo ito ginamit?",
   fWhy: "Ano ang pinanatili mo, ano ang binago mo, at bakit?",

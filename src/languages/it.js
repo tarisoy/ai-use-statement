@@ -45,6 +45,7 @@ export const it = {
   close: "Chiudi",
   chatsTitle: "Chat che hai usato",
   chatsLead: "Le chat che hanno lasciato traccia nel testo sono già selezionate.",
+  notSaved: "Questa pagina non salva ciò che scrivi. Se la chiudi o la ricarichi, ricominci da capo: scarica prima il file Word.",
   noChats: "Nessuna chat ha lasciato traccia nel testo.",
   fPurpose: "Per che cosa l’hai usata?",
   fWhy: "Che cosa hai tenuto, che cosa hai cambiato e perché?",

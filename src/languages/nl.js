@@ -45,6 +45,7 @@ export const nl = {
   close: "Sluiten",
   chatsTitle: "Chats die je gebruikte",
   chatsLead: "Chats die een spoor in de tekst achterlieten, zijn al aangevinkt.",
+  notSaved: "Deze pagina bewaart niet wat je invult. Als je haar sluit of herlaadt, begin je opnieuw, dus download eerst het Word-bestand.",
   noChats: "Geen enkele chat liet een spoor in de tekst achter.",
   fPurpose: "Waarvoor gebruikte je hem?",
   fWhy: "Wat heb je behouden, wat heb je gewijzigd en waarom?",

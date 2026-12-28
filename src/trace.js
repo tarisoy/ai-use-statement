@@ -7,7 +7,7 @@ import { MIN_WORDS, Matcher, commonWeight, sentences, stems, words } from "./mat
 // own       the person wrote it to the AI before any answer had it, and no answer comes closer to it
 // none      no trace in these chats
 // short     fewer than six words: labelled only next to a sentence from the same answer
-export const LABELS = ["copied", "edited", "polished", "own", "none", "short"];
+export const FROM_AI = ["copied", "edited", "polished"]; // the labels that link a sentence to an answer
 
 const join = (text) => ` ${words(text).join(" ")} `;
 

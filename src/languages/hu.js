@@ -45,6 +45,7 @@ export const hu = {
   close: "Bezárás",
   chatsTitle: "Használt csevegések",
   chatsLead: "A szövegben nyomot hagyó csevegések már be vannak jelölve.",
+  notSaved: "Az oldal nem menti, amit beírsz. Ha bezárod vagy újratöltöd, elölről kell kezdened, ezért előbb töltsd le a Word-fájlt.",
   noChats: "Egyik csevegés sem hagyott nyomot a szövegben.",
   fPurpose: "Mire használtad?",
   fWhy: "Mit tartottál meg, mit változtattál meg, és miért?",

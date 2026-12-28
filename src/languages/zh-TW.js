@@ -45,6 +45,7 @@ export const zhTW = {
   close: "關閉",
   chatsTitle: "你用過的對話",
   chatsLead: "在文章中留下痕跡的對話已經勾選。",
+  notSaved: "本頁面不會儲存您填寫的內容。關閉或重新整理後必須從頭開始，請先下載 Word 檔案。",
   noChats: "沒有對話在文章中留下痕跡。",
   fPurpose: "用來做什麼？",
   fWhy: "保留了什麼，改了什麼，為什麼？",

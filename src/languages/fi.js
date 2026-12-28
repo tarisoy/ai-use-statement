@@ -45,6 +45,7 @@ export const fi = {
   close: "Sulje",
   chatsTitle: "Käyttämäsi keskustelut",
   chatsLead: "Tekstiin jäljen jättäneet keskustelut on jo valittu.",
+  notSaved: "Sivu ei tallenna kirjoittamiasi tietoja. Jos suljet tai lataat sivun uudelleen, aloitat alusta, joten lataa ensin Word-tiedosto.",
   noChats: "Yksikään keskustelu ei jättänyt jälkeä tekstiin.",
   fPurpose: "Mihin käytit sitä?",
   fWhy: "Mitä säilytit, mitä muutit ja miksi?",

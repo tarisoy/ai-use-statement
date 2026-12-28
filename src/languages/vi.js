@@ -45,6 +45,7 @@ export const vi = {
   close: "Đóng",
   chatsTitle: "Cuộc trò chuyện đã dùng",
   chatsLead: "Những cuộc trò chuyện để lại dấu vết trong bài đã được đánh dấu sẵn.",
+  notSaved: "Trang này không lưu những gì bạn điền. Nếu đóng hoặc tải lại trang, bạn phải làm lại từ đầu, nên hãy tải tệp Word xuống trước.",
   noChats: "Không cuộc trò chuyện nào để lại dấu vết trong bài.",
   fPurpose: "Bạn dùng để làm gì?",
   fWhy: "Bạn giữ gì, sửa gì và vì sao?",

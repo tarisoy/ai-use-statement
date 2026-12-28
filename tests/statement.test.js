@@ -82,3 +82,14 @@ test("names and directions", () => {
   assert.deepEqual(["tr", "de", "zh", "zh-TW"].map(nameOf), ["Türkçe", "Deutsch", "简体中文", "繁體中文"]);
   assert.deepEqual(Object.keys(WORDS).filter(isRtl), ["ar", "fa", "he", "ur"]);
 });
+
+test("the log puts every sentence, prompt and change beside its own chat", async () => {
+  const w = await work("en"), t = w.t;
+  const [first, second] = document(w).filter((b) => b.table).map((b) => Object.fromEntries(b.table.map(([name, ...lines]) => [name, lines])));
+  assert.deepEqual(first[t.logPrompt], [t.exQuestion]);
+  assert.deepEqual(first[t.logOutput], [`(1) ${t.exCopied}`, `(2) ${t.exAnswer}`]);
+  assert.deepEqual(first[t.logEdits].slice(0, 2), [`(1) ${t.kept}`, `(2) ${t.changed} “${t.exEdited}”`]);
+  assert.deepEqual(second[t.logPrompt], [`${t.exCorrect}:\n${t.exDraft}`]);
+  assert.deepEqual(second[t.logOutput], [`(1) ${t.exPolished}`]);
+  assert.equal(second[t.logEdits][0], `(1) ${t.mine} “${t.exDraft}”`);
+});

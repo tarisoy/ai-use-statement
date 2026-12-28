@@ -45,6 +45,7 @@ export const nb = {
   close: "Lukk",
   chatsTitle: "Chatter du brukte",
   chatsLead: "Chatter som har satt spor i teksten, er allerede krysset av.",
+  notSaved: "Siden lagrer ikke det du fyller inn. Lukker eller laster du den på nytt, må du begynne forfra, så last ned Word-filen først.",
   noChats: "Ingen chat har satt spor i teksten.",
   fPurpose: "Hva brukte du den til?",
   fWhy: "Hva beholdt du, hva endret du, og hvorfor?",

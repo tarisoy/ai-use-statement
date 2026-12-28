@@ -45,6 +45,7 @@ export const sv = {
   close: "Stäng",
   chatsTitle: "Chattar du använde",
   chatsLead: "Chattar som lämnat spår i texten är redan förkryssade.",
+  notSaved: "Sidan sparar inte det du fyller i. Stänger eller laddar du om den får du börja om, så ladda ner Word-filen först.",
   noChats: "Ingen chatt lämnade spår i texten.",
   fPurpose: "Vad använde du den till?",
   fWhy: "Vad behöll du, vad ändrade du och varför?",

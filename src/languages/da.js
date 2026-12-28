@@ -45,6 +45,7 @@ export const da = {
   close: "Luk",
   chatsTitle: "Chats, du brugte",
   chatsLead: "Chats, der har sat spor i teksten, er allerede krydset af.",
+  notSaved: "Siden gemmer ikke det, du udfylder. Lukker eller genindlæser du den, starter du forfra, så download Word-filen først.",
   noChats: "Ingen chat har sat spor i teksten.",
   fPurpose: "Hvad brugte du den til?",
   fWhy: "Hvad beholdt du, hvad ændrede du, og hvorfor?",

@@ -1,10 +1,12 @@
 # ai-use-statement
 
-**[Open the page](https://tarisoy.github.io/ai-use-statement/)**
+**[Open the page](https://tarisoy.github.io/ai-use-statement/)** and get an AI use declaration from your ChatGPT or Claude export. Free, nothing to install, nothing uploaded.
 
-Which sentence of your thesis came from which chat? Drop your finished text and your ChatGPT or Claude export on one page. It marks the sentences and writes the AI use statement and the detailed log as a Word file.
+Which sentence of your thesis came from which chat? Drop your finished text and the export on one page. It marks the sentences and writes the AI use statement (disclosure) and a detailed log as a Word file.
 
 Many universities now ask for a log with the tool, the version, the date, the prompt, the output, your edits and how you checked it. Months later nobody remembers that. Your chat export does.
+
+A ChatGPT export can take up to 7 days, so ask for it now. Meanwhile the page shows an example: press “Download as Word” there to see the file you will get.
 
 The page speaks 40 languages. [Türkçe](README.tr.md)
 
@@ -14,7 +16,7 @@ The page speaks 40 languages. [Türkçe](README.tr.md)
 2. Drop your text: `.docx`, `.txt`, `.md`, simple `.tex`, or paste it.
 3. Drop the `.zip` or `.json` of your export. The page explains how to get one. ChatGPT can take up to 7 days. If you cannot wait, or used another tool, paste the answer.
 4. Click a marked sentence to see where it came from. Correct the label if it is wrong.
-5. Say what you used each chat for and how you checked it, then download the Word file. Yellow parts are still missing.
+5. Say what you used each chat for and how you checked it, then download the Word file. Parts of the statement that are still missing are yellow.
 
 | Mark | Meaning |
 |---|---|

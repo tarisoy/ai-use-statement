@@ -45,6 +45,7 @@ export const ro = {
   close: "Închide",
   chatsTitle: "Conversațiile folosite",
   chatsLead: "Conversațiile care au lăsat urme în text sunt deja bifate.",
+  notSaved: "Pagina nu salvează ce completezi. Dacă o închizi sau o reîncarci, o iei de la capăt, așa că descarcă mai întâi fișierul Word.",
   noChats: "Nicio conversație nu a lăsat urme în text.",
   fPurpose: "La ce ai folosit-o?",
   fWhy: "Ce ai păstrat, ce ai schimbat și de ce?",

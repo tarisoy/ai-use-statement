@@ -45,6 +45,7 @@ export const ms = {
   close: "Tutup",
   chatsTitle: "Sembang yang digunakan",
   chatsLead: "Sembang yang meninggalkan kesan dalam teks sudah ditanda.",
+  notSaved: "Halaman ini tidak menyimpan apa yang anda isi. Jika ditutup atau dimuat semula, anda perlu bermula semula, jadi muat turun fail Word dahulu.",
   noChats: "Tiada sembang yang meninggalkan kesan dalam teks.",
   fPurpose: "Digunakan untuk apa?",
   fWhy: "Apa yang dikekalkan, apa yang diubah, dan mengapa?",

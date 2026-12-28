@@ -45,6 +45,7 @@ export const hr = {
   close: "Zatvori",
   chatsTitle: "Korišteni razgovori",
   chatsLead: "Razgovori koji su ostavili trag u tekstu već su označeni.",
+  notSaved: "Stranica ne sprema ono što upišete. Ako je zatvorite ili ponovno učitate, počinjete ispočetka, pa najprije preuzmite Word datoteku.",
   noChats: "Nijedan razgovor nije ostavio trag u tekstu.",
   fPurpose: "Za što je poslužio?",
   fWhy: "Što je ostalo isto, što je promijenjeno i zašto?",

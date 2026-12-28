@@ -45,6 +45,7 @@ export const sw = {
   close: "Funga",
   chatsTitle: "Magumzo uliyotumia",
   chatsLead: "Magumzo yaliyoacha dalili kwenye maandishi tayari yamewekewa alama.",
+  notSaved: "Ukurasa huu hauhifadhi unachojaza. Ukiufunga au kuupakia upya, utaanza tena, kwa hiyo pakua kwanza faili ya Word.",
   noChats: "Hakuna gumzo lililoacha dalili kwenye maandishi.",
   fPurpose: "Ulilitumia kwa nini?",
   fWhy: "Ulibakiza nini, ulibadilisha nini, na kwa nini?",

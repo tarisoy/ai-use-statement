@@ -45,6 +45,7 @@ export const zh = {
   close: "关闭",
   chatsTitle: "你用过的对话",
   chatsLead: "在文章中留下痕迹的对话已经勾选。",
+  notSaved: "本页面不会保存您填写的内容。关闭或刷新后需要从头开始，请先下载 Word 文件。",
   noChats: "没有对话在文章中留下痕迹。",
   fPurpose: "用来做什么？",
   fWhy: "保留了什么，改了什么，为什么？",

@@ -45,6 +45,7 @@ export const pt = {
   close: "Fechar",
   chatsTitle: "Conversas que você usou",
   chatsLead: "As conversas que deixaram vestígio no texto já estão marcadas.",
+  notSaved: "Esta página não guarda o que você preenche. Se a fechar ou recarregar, começa de novo; por isso, baixe antes o arquivo Word.",
   noChats: "Nenhuma conversa deixou vestígio no texto.",
   fPurpose: "Para que você a usou?",
   fWhy: "O que você manteve, o que mudou e por quê?",

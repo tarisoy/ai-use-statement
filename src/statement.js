@@ -1,7 +1,7 @@
 // Writes the statement and the log from the labels and from what the person filled in.
 import { blank } from "./docx.js";
 import { latin } from "./languages.js";
-import { closest } from "./trace.js";
+import { FROM_AI, closest } from "./trace.js";
 import { MIN_WORDS, words } from "./match.js";
 
 export const labelOf = (row) => row.hand ?? row.label;
@@ -13,7 +13,7 @@ const unique = (list) => [...new Set(list)];
 export function facts({ rows, chats, uses, models }) {
   const counted = rows.filter((r) => labelOf(r) !== "short");
   const count = (label) => counted.filter((r) => labelOf(r) === label).length;
-  const used = chats.filter((c) => uses.get(c)?.on);
+  const used = chats.filter((c) => uses.get(c)?.on).sort((a, b) => (timesOf(a)[0] ?? 0) - (timesOf(b)[0] ?? 0));
   const tools = unique(used.map((c) => c.tool)).map((tool) => {
     const its = used.filter((c) => c.tool === tool);
     return { tool, models: models[tool] ?? modelsOf(its), dates: range(its.flatMap(timesOf)) };
@@ -41,6 +41,8 @@ const toolName = (tool, models, { t, language }) =>
   latin(`${tool} (${[VENDORS[tool], models || blank(t.otherModel)].filter(Boolean).join(", ")})`, language);
 const listOf = (keys, { t, language }) => new Intl.ListFormat(language).format(keys.map((key) => t.purposes[key])) || blank(t.fill);
 const together = (...texts) => texts.join(" ").replace(/。 /g, "。");
+/** What a person typed, with the full stop of the language if they left it out. */
+const ended = (text, t) => (text && !/\p{P}$/u.test(text) ? text + (/\p{P}$/u.exec(t.sLog)?.[0] ?? "") : text);
 
 /** The short statement, one string per paragraph, with a `blank` where the person still has to write. */
 export function shortStatement(work) {
@@ -50,7 +52,7 @@ export function shortStatement(work) {
   return [
     together(fill(t.sTools, { tools }), fill(t.sPurpose, { purposes: listOf(f.purposes, work) })),
     f.byHand ? together(fill(t.sCounts, f, language), fill(t.byHand, { n: f.byHand }, language)) : fill(t.sCounts, f, language),
-    together(fill(t.sCheck, { check: work.check.trim() || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
+    together(fill(t.sCheck, { check: ended(work.check.trim(), t) || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
   ];
 }
 
@@ -63,7 +65,7 @@ const sources = (work) => unique(work.chats.map((c) => c.tool)).map((tool) => {
 export function exchanges(chat, rows) {
   const by = new Map();
   for (const row of rows) {
-    if (row.ref?.chat !== chat || !["copied", "edited", "polished"].includes(labelOf(row))) continue;
+    if (row.ref?.chat !== chat || !FROM_AI.includes(labelOf(row))) continue;
     if (!by.has(row.ref.m)) by.set(row.ref.m, []);
     by.get(row.ref.m).push(row);
   }
@@ -84,7 +86,8 @@ function chatTable(chat, work) {
   ];
   const list = exchanges(chat, rows);
   if (!list.length) { // used without a trace in the text: ideas, sources, code
-    table.push([t.logPrompt, ...chat.messages.filter((m) => m.role === "me" && !m.file).map((m) => m.text)], [t.logOutput, t.noTrace]);
+    const said = (role) => chat.messages.filter((m) => m.role === role && !m.file).map((m) => m.text);
+    table.push([t.logPrompt, ...(said("me").length ? said("me") : [t.noPrompt])], [t.logOutput, t.noTrace, ...said("ai").map((s) => (s.length > 300 ? `${s.slice(0, 300)}…` : s))]);
   }
   const edits = [];
   let n = 0;
