@@ -61,13 +61,18 @@ const sources = (work) => unique(work.chats.map((c) => c.tool)).map((tool) => {
   return `${latin(tool, work.language)} (${fill(work.t.nChats, { n: its.length }, work.language)}, ${dates(range(its.flatMap(timesOf)), work)})`;
 }).join("; ");
 
-/** The exchanges of a chat that left a trace: [{prompt, answer, rows}] */
+/** The label of a sentence as this chat sees it: what another chat changed afterwards is no longer the same as its answer. */
+export const labelIn = (row, chat) => (labelOf(row) !== "own" && row.ref.chat !== chat ? "edited" : labelOf(row));
+
+/** The exchanges of a chat that left a trace: [{prompt, answer, rows}].
+ *  A sentence that the person sent and kept is a trace too: the AI has read it and answered. */
 export function exchanges(chat, rows) {
   const by = new Map();
   for (const row of rows) {
-    if (row.ref?.chat !== chat || !FROM_AI.includes(labelOf(row))) continue;
-    if (!by.has(row.ref.m)) by.set(row.ref.m, []);
-    by.get(row.ref.m).push(row);
+    const own = labelOf(row) === "own", ref = own ? row.own : [row.ref, row.origin].find((r) => r?.chat === chat);
+    if (ref?.chat !== chat || !(own || FROM_AI.includes(labelOf(row)))) continue;
+    const m = own ? chat.messages.findIndex((x, i) => i > ref.m && x.role === "ai") : ref.m; // the answer that followed
+    if (m >= 0) by.set(m, [...(by.get(m) ?? []), row]);
   }
   return [...by].sort(([a], [b]) => a - b).map(([m, its]) => ({ answer: chat.messages[m], prompt: chat.messages[m].prompt, rows: its }));
 }
@@ -79,6 +84,7 @@ export function prompts(chat, rows) {
 }
 
 const same = (a, b) => words(a).join(" ") === words(b).join(" ");
+const start = (text) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 
 function chatTable(chat, work) {
   const { t, rows, uses } = work, use = uses.get(chat);
@@ -92,15 +98,16 @@ function chatTable(chat, work) {
   ];
   const list = exchanges(chat, rows);
   if (!list.length) { // used without a trace in the text: ideas, sources, code
-    const sent = prompts(chat, rows), answers = chat.messages.filter((m) => m.role === "ai" && !m.file).map((m) => m.text);
-    table.push([t.logPrompt, ...(sent.length ? sent : [t.noPrompt])], [t.logOutput, t.noTrace, ...answers.map((s) => (s.length > 300 ? `${s.slice(0, 300)}…` : s))]);
+    const sent = prompts(chat, rows), answers = chat.messages.filter((m) => m.role === "ai" && !m.file).map((m) => start(m.text));
+    table.push([t.logPrompt, ...(sent.length ? sent : [t.noPrompt])], [t.logOutput, t.noTrace, ...answers]);
   }
   const edits = [];
   let n = 0;
   for (const { prompt, answer, rows: its } of list) {
     const output = [];
     for (const row of its) {
-      const theirs = closest(row.text, answer.text), label = labelOf(row);
+      const theirs = closest(row.text, answer.text), label = labelIn(row, chat);
+      if (label === "own") continue;
       output.push(`(${++n}) ${theirs}`);
       if (label === "copied") edits.push(`(${n}) ${t.kept}`);
       else if (label === "edited") edits.push(`(${n}) ${same(theirs, row.text) ? t.kept : `${t.changed} “${row.text}”`}`);
@@ -109,7 +116,7 @@ function chatTable(chat, work) {
         edits.push(`(${n}) ${mine ? `${t.mine} “${mine}”` : t.mineByHand}${same(theirs, row.text) ? "" : ` ${t.inText} “${row.text}”`}`);
       }
     }
-    table.push([t.logPrompt, prompt?.text || t.noPrompt], [t.logOutput, ...output]);
+    table.push([t.logPrompt, prompt?.text || t.noPrompt], [t.logOutput, ...(output.length ? output : [start(answer.text)])]);
   }
   table.push([t.logEdits, ...edits, use.why.trim() || blank(t.fill)]);
   table.push([t.logCheck, use.check.trim() || work.check.trim() || blank(t.fill)]);

@@ -22,9 +22,9 @@ The page speaks 40 languages. [Türkçe](README.tr.md)
 |---|---|
 | Same as an answer | An answer has the sentence in the same words |
 | From an answer, changed | It comes from an answer and was changed afterwards |
-| Yours, wording corrected by AI | You sent it first and the answer changed its wording |
+| You sent it, the AI reworded it | It was in your message first and the answer changed its wording. The page cannot know who wrote it: a paragraph of an article counts too |
 | No trace | No answer in these chats comes close |
-| Dotted line only | You wrote it to the chat first, and no answer comes closer to your final wording |
+| Dotted line only | You sent it to the chat first, and no answer comes closer to your final wording |
 
 ## Your files stay with you
 
@@ -34,7 +34,7 @@ The page has no server, no account and no AI in it, and nothing in its code send
 
 - **Not an AI detector.** It never judges whether a text sounds like AI. It only compares words with the chats that you give it.
 - **Not proof.** You make the log yourself, and the Word file says so. It also says how many labels you changed by hand.
-- **Not complete.** It misses sentences that were rewritten from start to end, chats that you deleted, and the content of files that you uploaded to a chat.
+- **Not complete.** It misses sentences that were rewritten from start to end or translated, chats that you deleted, and the content of files that you uploaded to a chat.
 
 ## How well it works
 

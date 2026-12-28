@@ -26,7 +26,7 @@ Sunucu yok, hesap yok, içinde yapay zekâ yok, kodunda metnini ya da sohbetleri
 
 - **Yapay zekâ dedektörü değildir.** Metnin yapay zekâya benzeyip benzemediğine bakmaz. Yalnızca verdiğin sohbetlerle sözcük karşılaştırır.
 - **Kanıt değildir.** Kaydı kendin hazırlarsın, Word dosyası bunu ve elle değiştirdiğin işaret sayısını yazar.
-- **Eksiksiz değildir.** Baştan sona yeniden yazılmış cümleleri, sildiğin sohbetleri ve sohbete yüklediğin dosyaların içini görmez.
+- **Eksiksiz değildir.** Baştan sona yeniden yazılmış ya da çevrilmiş cümleleri, sildiğin sohbetleri ve sohbete yüklediğin dosyaların içini görmez.
 
 ## Dil
 

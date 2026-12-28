@@ -60,6 +60,15 @@ test("a Claude export with an artifact and an attached text", async () => {
   assert.deepEqual([chat.url, chat.files], ["https://claude.ai/chat/u", ["b.pdf"]]);
 });
 
+test("a file or a long paste without a word is the prompt of the next answer", async () => {
+  const at = "2026-11-04T10:00:00Z", say = (sender, text, attachments = []) => ({ sender, created_at: at, text, content: [], attachments });
+  const [chat] = await readExport(file("conversations.json", [{ uuid: "u", created_at: at, chat_messages: [say("human", "Titles?"), say("assistant", "Here."), say("human", "", [{ file_name: "", extracted_content: "Shorten this." }]), say("assistant", "Done.")] }]));
+  assert.equal(chat.messages.at(-1).prompt.text, "Shorten this.");
+  const node = (parent, role, parts, names = []) => ({ parent, message: { author: { role }, content: { content_type: "text", parts }, metadata: { attachments: names.map((name) => ({ name })) } } });
+  const [other] = await readExport(file("conversations.json", [{ id: "1", mapping: { a: node(null, "user", ["Hi"]), b: node("a", "user", [""], ["thesis.docx"]), c: node("b", "assistant", ["Read."]) } }]));
+  assert.equal(other.messages.at(-1).prompt.text, "thesis.docx");
+});
+
 test("a message without content does not make the other chats unreadable", async () => {
   const message = (parts) => ({ author: { role: "user" }, content: { content_type: "text", parts } });
   const chats = await readExport(file("conversations.json", [{ id: "1", mapping: { a: { message: message(null) }, b: { message: message(["Hello"]) } } }]));
