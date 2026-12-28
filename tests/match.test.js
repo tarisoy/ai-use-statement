@@ -11,6 +11,12 @@ const AI = "Trees cool a city street because they shade the ground, slow the win
 const EDITED = "Trees cool the city street since they shade the ground and release water.";
 const OTHER = "I counted the benches in the park for two weeks and drew a map of them.";
 
+test("a long table of zeros in the text and in a chat does not freeze the page", async () => {
+  const start = performance.now(), zeros = (n) => "0 ".repeat(n);
+  await trace(Array(100).fill(zeros(20)), [{ messages: [me(zeros(50000), 1)] }]);
+  assert.ok(performance.now() - start < 3000);
+});
+
 test("Turkish and English letters compare the same way", () => {
   assert.deepEqual(words("İLK Işık ılık"), words("ilk ışık ılık"));
   assert.deepEqual(words("INDEX"), words("index"));

@@ -93,7 +93,7 @@ export class Matcher {
       const key = `${s[k]} ${s[k + 1]} ${s[k + 2]}`, at = k + 2 < s.length && this.index.get(key);
       if (!at) continue;
       times.set(key, (times.get(key) || 0) + 1);
-      if (times.get(key) > 50) continue; // a table of zeros and ones would freeze the page
+      if (times.get(key) > 500) continue; // a long table of zeros and ones would freeze the page
       for (let n = 0; n < at.length; n += 2) {
         if (!hits.has(at[n])) hits.set(at[n], { words: new Set(), places: [] });
         const hit = hits.get(at[n]);
