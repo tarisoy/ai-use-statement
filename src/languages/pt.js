@@ -79,7 +79,7 @@ export const pt = {
   blanks: "Falta preencher: {n}",
   noBlanks: "Tudo está preenchido.",
   saved: "Arquivo Word baixado.",
-  rule: "Se sua instituição tem um formulário próprio, use-o. Os campos seguem o que pedem a Sociologia da METU e a Universidade de Zurique.",
+  rule: "Se sua instituição tem um formulário próprio, use-o. Os campos seguem o que pede a Sociologia da METU.",
   source: "Código-fonte, medições e limites",
   fill: "preencher",
   sTitle: "Declaração de uso de IA",

@@ -79,7 +79,7 @@ export const ms = {
   blanks: "Masih perlu diisi: {n}",
   noBlanks: "Semuanya sudah diisi.",
   saved: "Fail Word telah dimuat turun.",
-  rule: "Jika institusi anda mempunyai borang sendiri, gunakan borang itu. Medan di sini mengikut permintaan Sosiologi METU dan Universiti Zürich.",
+  rule: "Jika institusi anda mempunyai borang sendiri, gunakan borang itu. Medan di sini mengikut permintaan Sosiologi METU.",
   source: "Kod sumber, ukuran dan had",
   fill: "isi",
   sTitle: "Penyata Penggunaan AI",

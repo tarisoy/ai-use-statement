@@ -79,7 +79,7 @@ export const fi = {
   blanks: "Vielä täytettävää: {n}",
   noBlanks: "Kaikki on täytetty.",
   saved: "Word-tiedosto ladattu.",
-  rule: "Jos koulullasi on oma lomake, käytä sitä. Kentät noudattavat METUn sosiologian ja Zürichin yliopiston pyyntöjä.",
+  rule: "Jos koulullasi on oma lomake, käytä sitä. Kentät noudattavat METUn sosiologian pyyntöjä.",
   source: "Lähdekoodi, mittaukset ja rajoitukset",
   fill: "täytä",
   sTitle: "Selvitys tekoälyn käytöstä",

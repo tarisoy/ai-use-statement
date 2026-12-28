@@ -79,7 +79,7 @@ export const it = {
   blanks: "Ancora da compilare: {n}",
   noBlanks: "È tutto compilato.",
   saved: "File Word scaricato.",
-  rule: "Se la tua università ha un proprio modulo, usa quello. I campi seguono quanto chiedono Sociologia della METU e l’Università di Zurigo.",
+  rule: "Se la tua università ha un proprio modulo, usa quello. I campi seguono quanto chiede Sociologia della METU.",
   source: "Codice sorgente, misurazioni e limiti",
   fill: "da compilare",
   sTitle: "Dichiarazione sull’uso dell’IA",

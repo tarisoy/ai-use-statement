@@ -79,7 +79,7 @@ export const sw = {
   blanks: "Bado ya kujazwa: {n}",
   noBlanks: "Kila kitu kimejazwa.",
   saved: "Faili la Word limepakuliwa.",
-  rule: "Ikiwa chuo chako kina fomu yake, tumia hiyo. Sehemu za hapa zinafuata yanayoombwa na Sosholojia ya METU na Chuo Kikuu cha Zurich.",
+  rule: "Ikiwa chuo chako kina fomu yake, tumia hiyo. Sehemu za hapa zinafuata yanayoombwa na Sosholojia ya METU.",
   source: "Msimbo chanzo, vipimo na mipaka",
   fill: "jaza",
   sTitle: "Tamko la Matumizi ya AI",

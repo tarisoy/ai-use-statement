@@ -79,7 +79,7 @@ export const en = {
   blanks: "Still to fill in: {n}",
   noBlanks: "Everything is filled in.",
   saved: "Word file downloaded.",
-  rule: "If your school has its own form, use that one. The fields here follow METU Sociology and the University of Zurich.",
+  rule: "If your school has its own form, use that one. The fields here follow the AI log that METU Sociology asks for.",
   source: "Source code, measurements and limits",
   fill: "fill in",
   sTitle: "AI Use Statement",

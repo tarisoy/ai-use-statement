@@ -79,7 +79,7 @@ export const es = {
   blanks: "Falta por rellenar: {n}",
   noBlanks: "Todo está rellenado.",
   saved: "Archivo de Word descargado.",
-  rule: "Si tu centro tiene su propio formulario, usa ese. Estos campos siguen los que piden Sociología de la METU y la Universidad de Zúrich.",
+  rule: "Si tu centro tiene su propio formulario, usa ese. Estos campos siguen los que pide Sociología de la METU.",
   source: "Código fuente, mediciones y límites",
   fill: "rellenar",
   sTitle: "Declaración de uso de IA",

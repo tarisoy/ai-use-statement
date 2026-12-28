@@ -79,7 +79,7 @@ export const nl = {
   blanks: "Nog in te vullen: {n}",
   noBlanks: "Alles is ingevuld.",
   saved: "Word-bestand gedownload.",
-  rule: "Heeft je opleiding een eigen formulier, gebruik dat dan. De velden volgen wat de sociologie van METU en de Universiteit van Zürich vragen.",
+  rule: "Heeft je opleiding een eigen formulier, gebruik dat dan. De velden volgen wat de sociologie van METU vraagt.",
   source: "Broncode, metingen en grenzen",
   fill: "invullen",
   sTitle: "Verklaring over AI-gebruik",

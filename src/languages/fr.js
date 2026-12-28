@@ -79,7 +79,7 @@ export const fr = {
   blanks: "Reste à compléter : {n}",
   noBlanks: "Tout est complété.",
   saved: "Fichier Word téléchargé.",
-  rule: "Si votre établissement a son propre formulaire, utilisez-le. Les champs suivent ceux que demandent la sociologie de la METU et l’Université de Zurich.",
+  rule: "Si votre établissement a son propre formulaire, utilisez-le. Les champs suivent ceux que demande la sociologie de la METU.",
   source: "Code source, mesures et limites",
   fill: "à compléter",
   sTitle: "Déclaration d’usage de l’IA",

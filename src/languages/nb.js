@@ -79,7 +79,7 @@ export const nb = {
   blanks: "Gjenstår å fylle ut: {n}",
   noBlanks: "Alt er fylt ut.",
   saved: "Word-filen er lastet ned.",
-  rule: "Har skolen din et eget skjema, bruk det. Feltene følger det sosiologi ved METU og Universitetet i Zürich ber om.",
+  rule: "Har skolen din et eget skjema, bruk det. Feltene følger det sosiologi ved METU ber om.",
   source: "Kildekode, målinger og begrensninger",
   fill: "fyll ut",
   sTitle: "Erklæring om bruk av KI",

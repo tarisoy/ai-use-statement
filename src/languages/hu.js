@@ -79,7 +79,7 @@ export const hu = {
   blanks: "Még kitöltendő: {n}",
   noBlanks: "Minden ki van töltve.",
   saved: "A Word-fájl letöltve.",
-  rule: "Ha az iskoládnak saját űrlapja van, azt használd. A mezők a METU szociológia és a Zürichi Egyetem kéréseit követik.",
+  rule: "Ha az iskoládnak saját űrlapja van, azt használd. A mezők a METU szociológia kéréseit követik.",
   source: "Forráskód, mérések és korlátok",
   fill: "kitöltendő",
   sTitle: "Nyilatkozat az MI használatáról",

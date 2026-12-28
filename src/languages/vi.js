@@ -79,7 +79,7 @@ export const vi = {
   blanks: "Còn phải điền: {n}",
   noBlanks: "Đã điền đủ.",
   saved: "Đã tải tệp Word.",
-  rule: "Nếu trường bạn có mẫu riêng, hãy dùng mẫu đó. Các mục ở đây theo yêu cầu của khoa Xã hội học METU và Đại học Zürich.",
+  rule: "Nếu trường bạn có mẫu riêng, hãy dùng mẫu đó. Các mục ở đây theo yêu cầu của khoa Xã hội học METU.",
   source: "Mã nguồn, số đo và giới hạn",
   fill: "cần điền",
   sTitle: "Bản khai báo sử dụng AI",

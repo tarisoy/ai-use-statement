@@ -79,7 +79,7 @@ export const pl = {
   blanks: "Do uzupełnienia: {n}",
   noBlanks: "Wszystko jest uzupełnione.",
   saved: "Plik Word pobrany.",
-  rule: "Jeśli Twoja uczelnia ma własny formularz, użyj go. Pola odpowiadają wymaganiom socjologii METU i Uniwersytetu w Zurychu.",
+  rule: "Jeśli Twoja uczelnia ma własny formularz, użyj go. Pola odpowiadają wymaganiom socjologii METU.",
   source: "Kod źródłowy, pomiary i ograniczenia",
   fill: "uzupełnij",
   sTitle: "Oświadczenie o użyciu AI",

@@ -79,7 +79,7 @@ export const sv = {
   blanks: "Kvar att fylla i: {n}",
   noBlanks: "Allt är ifyllt.",
   saved: "Word-filen är nerladdad.",
-  rule: "Har din skola ett eget formulär, använd det. Fälten följer det som sociologin vid METU och Zürichs universitet ber om.",
+  rule: "Har din skola ett eget formulär, använd det. Fälten följer det som sociologin vid METU ber om.",
   source: "Källkod, mätningar och begränsningar",
   fill: "fyll i",
   sTitle: "Förklaring om AI-användning",

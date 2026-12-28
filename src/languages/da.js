@@ -79,7 +79,7 @@ export const da = {
   blanks: "Mangler at blive udfyldt: {n}",
   noBlanks: "Alt er udfyldt.",
   saved: "Word-filen er hentet.",
-  rule: "Har din skole sin egen formular, så brug den. Felterne følger det, som sociologi på METU og Zürichs Universitet beder om.",
+  rule: "Har din skole sin egen formular, så brug den. Felterne følger det, som sociologi på METU beder om.",
   source: "Kildekode, målinger og begrænsninger",
   fill: "udfyld",
   sTitle: "Erklæring om brug af AI",

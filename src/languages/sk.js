@@ -79,7 +79,7 @@ export const sk = {
   blanks: "Zostáva vyplniť: {n}",
   noBlanks: "Všetko je vyplnené.",
   saved: "Súbor Word bol stiahnutý.",
-  rule: "Ak má vaša škola vlastný formulár, použite ten. Polia vychádzajú z požiadaviek sociológie METU a Zürišskej univerzity.",
+  rule: "Ak má vaša škola vlastný formulár, použite ten. Polia vychádzajú z požiadaviek sociológie METU.",
   source: "Zdrojový kód, merania a obmedzenia",
   fill: "vyplňte",
   sTitle: "Vyhlásenie o použití AI",

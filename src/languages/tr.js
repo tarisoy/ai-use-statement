@@ -79,7 +79,7 @@ export const tr = {
   blanks: "Doldurulacak yer: {n}",
   noBlanks: "Bütün yerler dolu.",
   saved: "Word dosyası indirildi.",
-  rule: "Okulunun kendi formu varsa onu kullan. Buradaki alanlar ODTÜ Sosyoloji ile Zürih Üniversitesi’nin istediklerine göre seçildi.",
+  rule: "Okulunun kendi formu varsa onu kullan. Buradaki alanlar ODTÜ Sosyoloji’nin istediği yapay zekâ kaydına göre seçildi.",
   source: "Kaynak kodu, ölçümler ve sınırlar",
   fill: "doldur",
   sTitle: "Yapay Zekâ Kullanım Beyanı",

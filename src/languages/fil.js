@@ -79,7 +79,7 @@ export const fil = {
   blanks: "Kailangan pang punan: {n}",
   noBlanks: "Napunan na ang lahat.",
   saved: "Na-download na ang Word file.",
-  rule: "Kung may sariling form ang paaralan mo, iyon ang gamitin. Sinusunod ng mga patlang dito ang hinihingi ng Sosyolohiya ng METU at ng University of Zurich.",
+  rule: "Kung may sariling form ang paaralan mo, iyon ang gamitin. Sinusunod ng mga patlang dito ang hinihingi ng Sosyolohiya ng METU.",
   source: "Source code, mga sukat, at mga limitasyon",
   fill: "punan",
   sTitle: "Pahayag sa Paggamit ng AI",

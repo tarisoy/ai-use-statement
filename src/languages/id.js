@@ -79,7 +79,7 @@ export const id = {
   blanks: "Masih harus diisi: {n}",
   noBlanks: "Semua sudah diisi.",
   saved: "Berkas Word sudah diunduh.",
-  rule: "Jika kampus Anda punya formulir sendiri, pakailah itu. Isian di sini mengikuti permintaan Sosiologi METU dan Universitas Zürich.",
+  rule: "Jika kampus Anda punya formulir sendiri, pakailah itu. Isian di sini mengikuti permintaan Sosiologi METU.",
   source: "Kode sumber, pengukuran, dan batasan",
   fill: "isi",
   sTitle: "Pernyataan Penggunaan AI",

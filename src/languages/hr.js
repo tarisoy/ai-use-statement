@@ -79,7 +79,7 @@ export const hr = {
   blanks: "Još za ispuniti: {n}",
   noBlanks: "Sve je ispunjeno.",
   saved: "Wordova datoteka je preuzeta.",
-  rule: "Ako tvoja škola ima vlastiti obrazac, upotrijebi njega. Polja slijede ono što traže sociologija METU-a i Sveučilište u Zürichu.",
+  rule: "Ako tvoja škola ima vlastiti obrazac, upotrijebi njega. Polja slijede ono što traži sociologija METU-a.",
   source: "Izvorni kod, mjerenja i ograničenja",
   fill: "ispuniti",
   sTitle: "Izjava o korištenju umjetne inteligencije",

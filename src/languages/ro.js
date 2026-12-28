@@ -79,7 +79,7 @@ export const ro = {
   blanks: "Mai sunt de completat: {n}",
   noBlanks: "Totul este completat.",
   saved: "Fișierul Word a fost descărcat.",
-  rule: "Dacă școala ta are propriul formular, folosește-l. Câmpurile urmează cerințele de la Sociologie METU și Universitatea din Zürich.",
+  rule: "Dacă școala ta are propriul formular, folosește-l. Câmpurile urmează cerințele de la Sociologie METU.",
   source: "Cod sursă, măsurători și limite",
   fill: "de completat",
   sTitle: "Declarație privind utilizarea IA",

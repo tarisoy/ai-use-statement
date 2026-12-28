@@ -79,7 +79,7 @@ export const de = {
   blanks: "Noch auszufüllen: {n}",
   noBlanks: "Alles ist ausgefüllt.",
   saved: "Word-Datei heruntergeladen.",
-  rule: "Wenn deine Hochschule ein eigenes Formular hat, nimm dieses. Die Felder richten sich nach der Soziologie der METU und der Universität Zürich.",
+  rule: "Wenn deine Hochschule ein eigenes Formular hat, nimm dieses. Die Felder richten sich nach dem KI-Protokoll der Soziologie der METU.",
   source: "Quellcode, Messungen und Grenzen",
   fill: "ausfüllen",
   sTitle: "Erklärung zur Nutzung von KI",

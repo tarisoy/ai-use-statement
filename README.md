@@ -61,7 +61,7 @@ The page opens in the language of your browser. If that is English, it goes by t
 
 ## Which fields it writes
 
-Tool and version, date, purpose, link to the chat, prompt, output, your edits and decisions, and verification. They follow what METU Sociology and the University of Zurich ask for. If your school has its own form, use that one and copy the fields.
+Tool and version, date, purpose, link to the chat, prompt, output, your edits and decisions, and verification. They follow the detailed AI log that [METU Sociology](https://soc.metu.edu.tr/en/guideline-use-generative-ai) asks for. The prompt log of a [chair at the University of Zurich](https://www.business.uzh.ch/dam/jcr:b45154f3-1af5-440b-85d3-ac455e70b67b/Guidelines%20for%20the%20usage%20of%20Artificial%20Intelligence_V202605.pdf) and the [guidelines for sociology students at Freie Universität Berlin](https://www.polsoz.fu-berlin.de/en/soziologie/studium/master/downloads/Handout_Citing_AI_Tools.pdf) want much the same. If your school has its own form, use that one and copy the fields.
 
 ## Work on it
 
