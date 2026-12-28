@@ -6,12 +6,14 @@ Measured in December 2026. The two limits in `src/match.js` were set on the firs
 
 | Texts | Kept as it was | Lightly edited | Rewritten | False alarms |
 |---|---|---|---|---|
-| English: AI paragraphs edited by professional writers (LAMP), 5,363 sentences | 99.9% | 88.6% | 10.9% | 1.5% |
+| English: AI paragraphs edited by professional writers (LAMP), 5,363 sentences | 100% | 88.9% | 14.1% | 1.5% |
 | Turkish: news sentences with 15% of the words changed by a program | 100% | 99.8% | – | 0.2% |
 | Turkish, 25% changed | 100% | 99.2% | – | 0.2% |
 | Turkish, 40% changed | 100% | 97.2% | – | 0.2% |
 
 "Lightly edited" means that at least 70% of the words are still those of the answer. The Turkish edits are simulated, so real Turkish edits will do worse than this table. A false alarm is a sentence linked to an answer that it did not come from.
+
+A sentence that joins a whole sentence of an answer with one of the person's own got no mark in 2.9% of 3,000 cases (joined by a program). A list copied from an answer is found as a whole, although each of its lines is too short to be compared. Of 978 short lines in student essays, 1.2% were wrongly called the same as an answer when there were five AI essays on their topic.
 
 ## Does it work in other languages?
 
@@ -50,7 +52,7 @@ Real sentences from the Universal Dependencies treebanks. In every second senten
 | Spanish | 3,000 | 97.6% | 0.4% |
 | Swedish | 3,000 | 94.4% | 1.4% |
 | Tamil | 482 | 95.4% | 3.7% |
-| Thai | 971 | 92.0% | 0.0% |
+| Thai | 971 | 92.2% | 0.0% |
 | Turkish | 2,998 | 95.2% | 0.1% |
 | Ukrainian | 3,000 | 95.9% | 0.2% |
 | Urdu | 2,999 | 97.6% | 1.4% |
@@ -60,19 +62,23 @@ These edits are simulated, so real edits will do worse. Bengali (5 sentences) an
 
 ## Is a person's own sentence left alone?
 
-The hard case is a student who asked about the same topic but wrote the text alone. 16,056 sentences of student essays were compared with 2,500 AI essays on the same 500 topics (together 1.6 million words): **3.8%** were linked to an answer. Some of them are the title of a work or a definition that both use. The more chats there are on the topic, the more false alarms there will be.
+The hard case is a student who asked about the same topic but wrote the text alone. 16,056 sentences of student essays were compared with 2,500 AI essays on the same 500 topics (together 1.6 million words): **3.9%** were linked to an answer. Some of them are the title of a work or a definition that both use. The more chats there are on the topic, the more false alarms there will be.
 
 That is about one in every 26 sentences that a person wrote alone. The page therefore shows both sentences side by side and lets you correct the label, and it warns when a chat has only one similar sentence.
 
 ## Is corrected text kept apart from written text?
 
-| Case | Marked as the person's | Marked as the AI's |
+"Sent first by the person" means the labels "You sent it, the AI reworded it" and "You sent it first".
+
+| Case | Sent first by the person | The AI's |
 |---|---|---|
-| 721 sentences of English learners, corrected (JFLEG) | 96.6% | 3.2% |
+| 721 sentences of English learners, corrected (JFLEG) | 96.8% | 3.2% |
 | 2,201 Turkish sentences, 25% changed (simulated) | 99.5% | 0.4% |
-| The AI's text, pasted back into a chat later (same 721 sentences) | 0% | 99.7% |
-| The AI's text, pasted back and changed again by the AI (same 721 sentences) | 0.5% | 99.2% |
+| The AI's text, pasted back into a chat later (same 721 sentences) | 0% | 100% |
+| The AI's text, pasted back and changed again by the AI (same 721 sentences) | 0.4% | 99.6% |
 | The same with the 2,201 Turkish sentences | 0% | 100% |
+
+The page knows only who sent a sentence first, not who wrote it. An article that was pasted to be paraphrased counts as sent by the person, and so do detailed instructions: when 500 AI essays (14,410 sentences) were handed in unchanged, 11.5% of the sentences were marked "You sent it, the AI reworded it", because their words stood in the instructions. That is why the statement says "sent to the AI by me", never "written by me".
 
 If the original went to the chat as an uploaded file, the export does not contain it, and corrected text looks like the AI's. The page warns about such chats and has a box for it.
 
