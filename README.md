@@ -16,7 +16,7 @@ The page speaks 40 languages. [Türkçe](README.tr.md)
 2. Drop your text: `.docx`, `.txt`, `.md`, simple `.tex`, or paste it.
 3. Drop the `.zip` or `.json` of your export. The page explains how to get one. ChatGPT can take up to 7 days. If you cannot wait, or used another tool, paste the answer.
 4. Click a marked sentence to see where it came from. Correct the label if it is wrong.
-5. Say what you used each chat for and how you checked it, then download the Word file. Parts of the statement that are still missing are yellow.
+5. Say what you used each chat for and how you checked it, then download the Word file. What is still missing is yellow. The file holds your prompts in full, and all prompts of a chat that you ticked yourself: read it before you hand it in.
 
 | Mark | Meaning |
 |---|---|
@@ -28,7 +28,7 @@ The page speaks 40 languages. [Türkçe](README.tr.md)
 
 ## Your files stay with you
 
-The page has no server, no account and no AI in it. Its security policy forbids every network request, so your text and your chats cannot leave the browser. To check, switch off your connection and use it. The browser keeps one thing, and only if you choose it: the language.
+The page has no server, no account and no AI in it, and nothing in its code sends your text or your chats. Its security policy runs no script but the page's own and blocks requests, forms, images and frames that would go to another server. To check, switch off your connection and use it. The browser keeps one thing, and only if you choose it: the language.
 
 ## What it is not
 

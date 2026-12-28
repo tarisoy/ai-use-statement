@@ -69,7 +69,7 @@ export const en = {
     results: "interpreting results",
   },
   stTitle: "Your statement",
-  stLead: "Fill in the yellow parts. The Word file contains the statement and the log.",
+  stLead: "Fill in the yellow parts. The Word file contains the statement and the log. It holds your prompts in full: read it before you hand it in.",
   checkAll: "How did you check the output of the AI?",
   notForTitle: "What did you not use AI for?",
   download: "Download as Word",

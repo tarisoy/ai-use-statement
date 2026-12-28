@@ -4,7 +4,7 @@ import { paragraphs, readDocument } from "./document.js";
 import { pieces, writeDocx } from "./docx.js";
 import { readExport } from "./exports.js";
 import { CHECKED, WORDS, firstLanguage, isRtl, latin, nameOf } from "./languages.js";
-import { blanks, document as wordDocument, exchanges, facts, fill, labelOf, shortStatement } from "./statement.js";
+import { blanks, document as wordDocument, exchanges, facts, fill, labelOf, prompts, shortStatement } from "./statement.js";
 import { FROM_AI, closest, trace } from "./trace.js";
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +23,7 @@ let t = WORDS[language];
 let doc = null; // {name, list: [[sentence, ...], ...]}, without a name if it was pasted
 let chats = [];
 let shown, rows = [], uses = new Map(), run = 0;
+const left = new WeakMap(); // what was typed about chats without a trace in this text: a wrong file must not wipe it out
 let hands = new Map(); // labels changed by hand, also while the text is replaced by a newer version
 const answers = { models: {}, check: "", notFor: [] };
 const work = () => ({ rows, chats: shown.chats, uses, ...answers, t, language });
@@ -95,7 +96,7 @@ async function update() {
   for (const row of rows) row.hand = hands.get(same(row));
   if (doc) for (const [chat, use] of uses) {
     const found = rows.filter((r) => traced(r, chat));
-    if (!found.length && !use.idea) uses.delete(chat); // it belonged to another text
+    if (!found.length && !use.idea) { left.set(chat, use); uses.delete(chat); } // it belongs to another text
     if (!use.on) for (const row of found) row.hand = "none";
   }
   for (const chat of shown.chats) if (!uses.has(chat)) useOf(chat);
@@ -109,7 +110,7 @@ async function update() {
 /** What the person says about a chat, with a first guess at the purpose; nothing for a chat without a trace. */
 function useOf(chat) {
   const labels = new Set(exchanges(chat, rows).flatMap((x) => x.rows.map(labelOf)));
-  if (labels.size) uses.set(chat, { on: true, why: "", check: "", purposes: new Set([labels.has("polished") && "language", (labels.has("copied") || labels.has("edited")) && "draft"].filter(Boolean)) });
+  if (labels.size) uses.set(chat, { why: "", check: "", purposes: new Set([labels.has("polished") && "language", (labels.has("copied") || labels.has("edited")) && "draft"].filter(Boolean)), ...left.get(chat), on: true, before: undefined });
 }
 
 function drawStatus() {
@@ -213,6 +214,7 @@ function drawChat(chat) {
     return button;
   });
   const found = rows.filter((r) => traced(r, chat));
+  const sent = [...new Set(prompts(chat, rows))]; // the Word file holds them in full, so the person can read them here first
   const box = el("div", { className: `chat${use.on ? "" : " off"}` });
   // Taking a chat out means that its matches are chance: its sentences lose their label too.
   const id = shown.chats.indexOf(chat);
@@ -234,7 +236,8 @@ function drawChat(chat) {
       its.length === 1 && labelOf(its[0]) === "edited" ? el("p", { className: "small", textContent: t.single }) : null),
     el("div", { className: "fields", role: "group", ariaLabel: chat.title || t.untitled },
       its.length && chat.files.length ? el("p", { className: "warn", textContent: fill(t.files, { names: chat.files.join(", ") }) }) : null,
-      el("div", {}, t.fPurpose, chips(use.purposes, drawPaper)), area(t.fWhy, "why"), area(t.fCheck, "check"), mine || null));
+      el("div", {}, t.fPurpose, chips(use.purposes, drawPaper)), area(t.fWhy, "why"), area(t.fCheck, "check"), mine || null,
+      sent.length ? el("details", {}, el("summary", { textContent: `${t.logPrompt}: ${sent.length.toLocaleString(language)}` }), ...sent.map((text) => el("p", { dir: "auto", textContent: text }))) : null));
   return box;
 }
 
@@ -351,3 +354,5 @@ $("copy").onclick = async () => {
 };
 addEventListener("beforeunload", (e) => { if (doc && chats.length) e.preventDefault(); });
 update();
+new DecompressionStream("deflate-raw"); // stops here in a browser that cannot open a .docx or a .zip
+$("old").remove();

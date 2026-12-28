@@ -72,6 +72,12 @@ export function exchanges(chat, rows) {
   return [...by].sort(([a], [b]) => a - b).map(([m, its]) => ({ answer: chat.messages[m], prompt: chat.messages[m].prompt, rows: its }));
 }
 
+/** What the person sent, as the Word file holds it: in full. A chat without a trace in the text gives all its prompts. */
+export function prompts(chat, rows) {
+  const list = exchanges(chat, rows);
+  return (list.length ? list.map((x) => x.prompt) : chat.messages.filter((m) => m.role === "me" && !m.file)).map((m) => m?.text).filter(Boolean);
+}
+
 const same = (a, b) => words(a).join(" ") === words(b).join(" ");
 
 function chatTable(chat, work) {
@@ -86,8 +92,8 @@ function chatTable(chat, work) {
   ];
   const list = exchanges(chat, rows);
   if (!list.length) { // used without a trace in the text: ideas, sources, code
-    const said = (role) => chat.messages.filter((m) => m.role === role && !m.file).map((m) => m.text);
-    table.push([t.logPrompt, ...(said("me").length ? said("me") : [t.noPrompt])], [t.logOutput, t.noTrace, ...said("ai").map((s) => (s.length > 300 ? `${s.slice(0, 300)}…` : s))]);
+    const sent = prompts(chat, rows), answers = chat.messages.filter((m) => m.role === "ai" && !m.file).map((m) => m.text);
+    table.push([t.logPrompt, ...(sent.length ? sent : [t.noPrompt])], [t.logOutput, t.noTrace, ...answers.map((s) => (s.length > 300 ? `${s.slice(0, 300)}…` : s))]);
   }
   const edits = [];
   let n = 0;

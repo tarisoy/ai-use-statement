@@ -66,6 +66,13 @@ test("a message without content does not make the other chats unreadable", async
   assert.deepEqual(chats[0].messages.map((m) => m.text), ["Hello"]);
 });
 
+test("chats without an id are all kept, and a date that no calendar has counts as none", async () => {
+  const one = (text, create_time) => ({ title: "T", mapping: { a: { message: { author: { role: "assistant" }, create_time, content: { content_type: "text", parts: [text] } } } } });
+  const chats = await readExport(file("conversations.json", [one("First", 1.76e15), one("Second", "2026-11-04")]));
+  assert.equal(new Set(chats.map((c) => c.id)).size, 2);
+  assert.deepEqual(chats.map((c) => [c.messages[0].time, c.url]), [[0, ""], [0, ""]]);
+});
+
 test("files that hold no chats or no text", async () => {
   assert.equal(await readExport(file("other.json", { hello: 1 })), null);
   assert.equal(await readDocument(file("a.pdf", "%PDF")), null);

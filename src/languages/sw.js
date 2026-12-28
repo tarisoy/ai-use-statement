@@ -69,7 +69,7 @@ export const sw = {
     results: "kufasiri matokeo",
   },
   stTitle: "Tamko lako",
-  stLead: "Jaza sehemu za njano. Faili la Word lina tamko na kumbukumbu.",
+  stLead: "Jaza sehemu za njano. Faili la Word lina tamko na kumbukumbu. Lina maandishi kamili ya maombi yako: lisome kabla ya kuliwasilisha.",
   checkAll: "Ulikagua vipi matokeo ya AI?",
   notForTitle: "Hukutumia AI kwa nini?",
   download: "Pakua kama Word",

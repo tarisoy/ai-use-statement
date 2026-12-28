@@ -69,7 +69,7 @@ export const ms = {
     results: "mentafsir hasil",
   },
   stTitle: "Penyata anda",
-  stLead: "Isi bahagian kuning. Fail Word mengandungi penyata dan log.",
+  stLead: "Isi bahagian kuning. Fail Word mengandungi penyata dan log. Teks penuh arahan anda ada di dalamnya: bacalah sebelum menyerahkannya.",
   checkAll: "Bagaimana anda menyemak output AI?",
   notForTitle: "Untuk apa anda tidak menggunakan AI?",
   download: "Muat turun sebagai Word",

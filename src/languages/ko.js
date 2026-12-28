@@ -69,7 +69,7 @@ export const ko = {
     results: "결과 해석",
   },
   stTitle: "내 진술서",
-  stLead: "노란 부분을 채우세요. Word 파일에는 진술서와 기록이 들어 있습니다.",
+  stLead: "노란 부분을 채우세요. Word 파일에는 진술서와 기록이 들어 있습니다. 프롬프트 전문도 들어가니 제출하기 전에 읽어 보세요.",
   checkAll: "AI의 결과를 어떻게 확인했나요?",
   notForTitle: "무엇에는 AI를 사용하지 않았나요?",
   download: "Word로 내려받기",

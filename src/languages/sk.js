@@ -69,7 +69,7 @@ export const sk = {
     results: "výklad výsledkov",
   },
   stTitle: "Vaše vyhlásenie",
-  stLead: "Vyplňte žlté miesta. Súbor Word obsahuje vyhlásenie aj záznam.",
+  stLead: "Vyplňte žlté miesta. Súbor Word obsahuje vyhlásenie aj záznam. Obsahuje úplné znenie vašich zadaní: pred odovzdaním si ho prečítajte.",
   checkAll: "Ako ste overili výstupy AI?",
   notForTitle: "Na čo ste AI nepoužili?",
   download: "Stiahnuť ako Word",

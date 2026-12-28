@@ -87,6 +87,8 @@ function claude(c) {
 }
 
 function chat(tool, id, title, url, files, messages) {
+  for (const m of messages) if (!(Math.abs(m.time) <= 8.64e15)) m.time = 0; // no date, or one that no calendar has
   messages.sort((x, y) => x.time - y.time);
-  return { id: `${tool} ${id}`, tool, title: title || "", url, files: [...files].filter(Boolean), messages };
+  // Without an id, two chats are the same only if they say the same: otherwise all but one would be dropped.
+  return { id: `${tool} ${id || JSON.stringify([title, messages])}`, tool, title: title || "", url: id ? url : "", files: [...files].filter(Boolean), messages };
 }

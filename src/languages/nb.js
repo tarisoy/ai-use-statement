@@ -69,7 +69,7 @@ export const nb = {
     results: "tolke resultater",
   },
   stTitle: "Erklæringen din",
-  stLead: "Fyll ut de gule feltene. Word-filen inneholder erklæringen og loggen.",
+  stLead: "Fyll ut de gule feltene. Word-filen inneholder erklæringen og loggen. Den inneholder hele teksten i instruksene dine: les den før du leverer den.",
   checkAll: "Hvordan kontrollerte du svarene fra KI-en?",
   notForTitle: "Hva brukte du ikke KI til?",
   download: "Last ned som Word",

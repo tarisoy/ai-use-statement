@@ -69,7 +69,7 @@ export const ro = {
     results: "interpretarea rezultatelor",
   },
   stTitle: "Declarația ta",
-  stLead: "Completează părțile galbene. Fișierul Word conține declarația și jurnalul.",
+  stLead: "Completează părțile galbene. Fișierul Word conține declarația și jurnalul. Conține textul complet al cererilor tale: citește-l înainte să îl predai.",
   checkAll: "Cum ai verificat rezultatele IA?",
   notForTitle: "La ce nu ai folosit IA?",
   download: "Descarcă în Word",

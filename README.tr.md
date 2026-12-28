@@ -16,11 +16,11 @@ Sayfa 40 dil seçeneğiyle gelir. [English](README.md)
 2. Metnini bırak: `.docx`, `.txt`, `.md`, basit `.tex`, ya da yapıştır.
 3. Dökümün `.zip` ya da `.json` dosyasını bırak. Nasıl alınacağı sayfada yazıyor. ChatGPT dökümü 7 güne kadar sürebilir. Bekleyemiyorsan ya da başka araç kullandıysan cevabı yapıştır.
 4. İşaretli cümleye tıkla, nereden geldiğini gör. İşaret yanlışsa düzelt.
-5. Sohbeti ne için kullandığını ve nasıl denetlediğini yaz, Word dosyasını indir. Beyanda eksik kalan yerler sarı görünür.
+5. Sohbeti ne için kullandığını ve nasıl denetlediğini yaz, Word dosyasını indir. Eksik kalan yerler sarı görünür. Dosyada istemlerinin tamamı, elle seçtiğin bir sohbetin de bütün istemleri yer alır: vermeden önce oku.
 
 ## Dosyaların sende kalır
 
-Sunucu yok, hesap yok, içinde yapay zekâ yok. Sayfanın güvenlik ayarı bütün ağ isteklerini yasaklar, bu yüzden metnin ve sohbetlerin tarayıcıdan çıkamaz. Sınamak için interneti kapatıp kullan. Tarayıcıda yalnızca dil seçimin saklanır, o da menüden dil seçersen.
+Sunucu yok, hesap yok, içinde yapay zekâ yok, kodunda metnini ya da sohbetlerini gönderen bir satır da yok. Güvenlik ayarı sayfanın kendi betiğinden başkasını çalıştırmaz, başka sunucuya gidecek istekleri, formları, görselleri ve çerçeveleri engeller. Sınamak için interneti kapatıp kullan. Tarayıcıda yalnızca dil seçimin saklanır, o da menüden dil seçersen.
 
 ## Ne değildir?
 

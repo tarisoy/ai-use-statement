@@ -69,7 +69,7 @@ export const fi = {
     results: "tulosten tulkinta",
   },
   stTitle: "Selvityksesi",
-  stLead: "Täytä keltaiset kohdat. Word-tiedostossa ovat selvitys ja loki.",
+  stLead: "Täytä keltaiset kohdat. Word-tiedostossa ovat selvitys ja loki. Siinä ovat kehotteesi kokonaan: lue se ennen kuin palautat sen.",
   checkAll: "Miten tarkistit tekoälyn tuotokset?",
   notForTitle: "Mihin et käyttänyt tekoälyä?",
   download: "Lataa Word-tiedostona",

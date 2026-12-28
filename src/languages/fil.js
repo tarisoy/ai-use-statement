@@ -69,7 +69,7 @@ export const fil = {
     results: "pagpapakahulugan ng resulta",
   },
   stTitle: "Ang pahayag mo",
-  stLead: "Punan ang mga dilaw na bahagi. Nasa Word file ang pahayag at ang talaan.",
+  stLead: "Punan ang mga dilaw na bahagi. Nasa Word file ang pahayag at ang talaan. Nasa file nang buo ang mga prompt mo: basahin ito bago ipasa.",
   checkAll: "Paano mo sinuri ang mga output ng AI?",
   notForTitle: "Para saan hindi mo ginamit ang AI?",
   download: "I-download bilang Word",

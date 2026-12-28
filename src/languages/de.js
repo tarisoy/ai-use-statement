@@ -69,7 +69,7 @@ export const de = {
     results: "Deutung der Ergebnisse",
   },
   stTitle: "Deine Erklärung",
-  stLead: "Fülle die gelben Stellen aus. Die Word-Datei enthält die Erklärung und das Protokoll.",
+  stLead: "Fülle die gelben Stellen aus. Die Word-Datei enthält die Erklärung und das Protokoll. Sie enthält deine Prompts im vollen Wortlaut: Lies sie, bevor du sie abgibst.",
   checkAll: "Wie hast du die Ausgaben der KI geprüft?",
   notForTitle: "Wofür hast du keine KI benutzt?",
   download: "Als Word-Datei herunterladen",

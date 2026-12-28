@@ -69,7 +69,7 @@ export const tr = {
     results: "sonuçları yorumlama",
   },
   stTitle: "Beyanın",
-  stLead: "Sarı yerleri doldur. Word dosyasında beyan ve kayıt birlikte gelir.",
+  stLead: "Sarı yerleri doldur. Word dosyasında beyan ve kayıt birlikte gelir. İstemlerinin tamamı içindedir: vermeden önce oku.",
   checkAll: "Yapay zekânın çıktılarını nasıl denetledin?",
   notForTitle: "Yapay zekâyı ne için kullanmadın?",
   download: "Word olarak indir",

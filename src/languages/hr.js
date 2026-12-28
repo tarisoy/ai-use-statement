@@ -69,7 +69,7 @@ export const hr = {
     results: "tumačenje rezultata",
   },
   stTitle: "Tvoja izjava",
-  stLead: "Ispuni žuta mjesta. Wordova datoteka sadrži izjavu i zapis.",
+  stLead: "Ispuni žuta mjesta. Wordova datoteka sadrži izjavu i zapis. U njoj je cijeli tekst tvojih upita: pročitaj je prije predaje.",
   checkAll: "Kako su provjereni rezultati umjetne inteligencije?",
   notForTitle: "Za što umjetna inteligencija nije korištena?",
   download: "Preuzmi kao Word",

@@ -69,7 +69,7 @@ export const da = {
     results: "fortolke resultater",
   },
   stTitle: "Din erklæring",
-  stLead: "Udfyld de gule felter. Word-filen indeholder erklæringen og loggen.",
+  stLead: "Udfyld de gule felter. Word-filen indeholder erklæringen og loggen. Den indeholder dine prompts i fuld længde: læs den, før du afleverer den.",
   checkAll: "Hvordan kontrollerede du AI’ens svar?",
   notForTitle: "Hvad brugte du ikke AI til?",
   download: "Hent som Word",

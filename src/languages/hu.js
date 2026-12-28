@@ -69,7 +69,7 @@ export const hu = {
     results: "eredmények értelmezése",
   },
   stTitle: "A nyilatkozatod",
-  stLead: "Töltsd ki a sárga részeket. A Word-fájl a nyilatkozatot és a naplót tartalmazza.",
+  stLead: "Töltsd ki a sárga részeket. A Word-fájl a nyilatkozatot és a naplót tartalmazza. A kéréseid teljes szövege benne van: olvasd el, mielőtt leadod.",
   checkAll: "Hogyan ellenőrizted az MI válaszait?",
   notForTitle: "Mire nem használtál MI-t?",
   download: "Letöltés Wordben",

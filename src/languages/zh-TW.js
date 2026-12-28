@@ -69,7 +69,7 @@ export const zhTW = {
     results: "解釋結果",
   },
   stTitle: "你的聲明",
-  stLead: "請填寫黃色部分。Word 檔案包含聲明和紀錄。",
+  stLead: "請填寫黃色部分。Word 檔案包含聲明和紀錄。檔案中有提示詞的全文，繳交前請先閱讀。",
   checkAll: "你是怎樣核對 AI 輸出的？",
   notForTitle: "哪些事情沒有使用 AI？",
   download: "下載 Word 檔案",

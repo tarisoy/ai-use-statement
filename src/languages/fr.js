@@ -69,7 +69,7 @@ export const fr = {
     results: "interprétation des résultats",
   },
   stTitle: "Votre déclaration",
-  stLead: "Complétez les parties en jaune. Le fichier Word contient la déclaration et le journal.",
+  stLead: "Complétez les parties en jaune. Le fichier Word contient la déclaration et le journal. Il contient le texte intégral de vos consignes : relisez-le avant de le rendre.",
   checkAll: "Comment avez-vous vérifié les réponses de l’IA ?",
   notForTitle: "Pour quelles tâches n’avez-vous pas utilisé l’IA ?",
   download: "Télécharger en Word",

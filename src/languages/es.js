@@ -69,7 +69,7 @@ export const es = {
     results: "interpretación de resultados",
   },
   stTitle: "Tu declaración",
-  stLead: "Rellena las partes amarillas. El archivo de Word contiene la declaración y el registro.",
+  stLead: "Rellena las partes amarillas. El archivo de Word contiene la declaración y el registro. Incluye el texto completo de tus instrucciones: léelo antes de entregarlo.",
   checkAll: "¿Cómo comprobaste los resultados de la IA?",
   notForTitle: "¿Para qué no usaste la IA?",
   download: "Descargar en Word",

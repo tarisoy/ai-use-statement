@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { example } from "../src/example.js";
 import { paragraphs } from "../src/document.js";
 import { WORDS, firstLanguage, isRtl, nameOf } from "../src/languages.js";
-import { blanks, document, facts, shortStatement } from "../src/statement.js";
+import { blanks, document, facts, prompts, shortStatement } from "../src/statement.js";
 import { trace } from "../src/trace.js";
 
 async function work(language) {
@@ -13,6 +13,15 @@ async function work(language) {
   return { rows, chats, uses, models: {}, check: "", notFor: [], t, language };
 }
 const all = (w) => document(w).flatMap((b) => b.table?.flat() ?? Object.values(b)).join("\n");
+
+test("the page can show every prompt that the Word file holds", async () => {
+  const w = await work("en"), chat = { id: "x", tool: "ChatGPT", title: "Ideas", url: "", files: [], messages: ["One", "Two"].map((text) => ({ role: "me", text, time: 1.9e12 })) };
+  w.chats.push(chat);
+  w.uses.set(chat, { on: true, idea: true, purposes: new Set(), why: "", check: "" });
+  const logged = document(w).flatMap((b) => b.table ?? []).filter(([name]) => name === w.t.logPrompt).flatMap(([, ...texts]) => texts);
+  assert.deepEqual(logged, w.chats.flatMap((c) => prompts(c, w.rows)));
+  assert.deepEqual(logged.slice(-2), ["One", "Two"]);
+});
 
 test("every language has the same texts with the same places for values", () => {
   const shape = (o) => Object.entries(o).map(([k, v]) => (typeof v === "string" ? k + (v.match(/\{\w+\}/g) || []).sort() : [k, shape(v)]));

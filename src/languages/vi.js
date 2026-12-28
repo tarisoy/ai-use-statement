@@ -69,7 +69,7 @@ export const vi = {
     results: "diễn giải kết quả",
   },
   stTitle: "Bản khai báo của bạn",
-  stLead: "Hãy điền các phần màu vàng. Tệp Word gồm bản khai báo và nhật ký.",
+  stLead: "Hãy điền các phần màu vàng. Tệp Word gồm bản khai báo và nhật ký. Tệp chứa toàn bộ nội dung các câu lệnh của bạn: hãy đọc trước khi nộp.",
   checkAll: "Bạn đã kiểm tra kết quả của AI thế nào?",
   notForTitle: "Bạn không dùng AI vào việc gì?",
   download: "Tải xuống dạng Word",

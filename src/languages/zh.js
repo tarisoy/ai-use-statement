@@ -69,7 +69,7 @@ export const zh = {
     results: "解释结果",
   },
   stTitle: "你的声明",
-  stLead: "请填写黄色部分。Word 文件包含声明和记录。",
+  stLead: "请填写黄色部分。Word 文件包含声明和记录。文件中有提示词的全文，提交前请先阅读。",
   checkAll: "你是怎样核对 AI 输出的？",
   notForTitle: "哪些事情没有使用 AI？",
   download: "下载 Word 文件",

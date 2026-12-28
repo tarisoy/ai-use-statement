@@ -69,7 +69,7 @@ export const nl = {
     results: "resultaten interpreteren",
   },
   stTitle: "Je verklaring",
-  stLead: "Vul de gele delen in. Het Word-bestand bevat de verklaring en het logboek.",
+  stLead: "Vul de gele delen in. Het Word-bestand bevat de verklaring en het logboek. Je prompts staan er volledig in: lees het voordat je het inlevert.",
   checkAll: "Hoe heb je de uitvoer van de AI gecontroleerd?",
   notForTitle: "Waarvoor heb je geen AI gebruikt?",
   download: "Downloaden als Word",

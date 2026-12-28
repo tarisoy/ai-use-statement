@@ -69,7 +69,7 @@ export const pl = {
     results: "interpretacja wyników",
   },
   stTitle: "Twoje oświadczenie",
-  stLead: "Uzupełnij żółte miejsca. Plik Word zawiera oświadczenie i rejestr.",
+  stLead: "Uzupełnij żółte miejsca. Plik Word zawiera oświadczenie i rejestr. Zawiera pełną treść twoich poleceń: przeczytaj go, zanim go oddasz.",
   checkAll: "Jak sprawdzono wyniki AI?",
   notForTitle: "Do czego AI nie została użyta?",
   download: "Pobierz jako Word",

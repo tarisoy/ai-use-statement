@@ -69,7 +69,7 @@ export const it = {
     results: "interpretazione dei risultati",
   },
   stTitle: "La tua dichiarazione",
-  stLead: "Compila le parti gialle. Il file Word contiene la dichiarazione e il registro.",
+  stLead: "Compila le parti gialle. Il file Word contiene la dichiarazione e il registro. Contiene il testo completo delle tue richieste: leggilo prima di consegnarlo.",
   checkAll: "Come hai verificato i risultati dell’IA?",
   notForTitle: "Per che cosa non hai usato l’IA?",
   download: "Scarica in Word",

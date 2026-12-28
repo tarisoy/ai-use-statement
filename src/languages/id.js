@@ -69,7 +69,7 @@ export const id = {
     results: "menafsirkan hasil",
   },
   stTitle: "Pernyataan Anda",
-  stLead: "Isi bagian kuning. Berkas Word memuat pernyataan dan catatannya.",
+  stLead: "Isi bagian kuning. Berkas Word memuat pernyataan dan catatannya. Isi lengkap perintah Anda ada di dalamnya: bacalah sebelum menyerahkannya.",
   checkAll: "Bagaimana Anda memeriksa keluaran AI?",
   notForTitle: "Untuk apa Anda tidak memakai AI?",
   download: "Unduh sebagai Word",

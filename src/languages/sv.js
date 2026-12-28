@@ -69,7 +69,7 @@ export const sv = {
     results: "tolka resultat",
   },
   stTitle: "Din förklaring",
-  stLead: "Fyll i de gula delarna. Word-filen innehåller förklaringen och loggen.",
+  stLead: "Fyll i de gula delarna. Word-filen innehåller förklaringen och loggen. Den innehåller hela texten i dina prompter: läs den innan du lämnar in den.",
   checkAll: "Hur kontrollerade du AI:ns svar?",
   notForTitle: "Vad använde du inte AI till?",
   download: "Ladda ner som Word",
