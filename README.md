@@ -2,6 +2,8 @@
 
 **[Open the page](https://tarisoy.github.io/ai-use-statement/)** and get an AI use declaration from your ChatGPT or Claude export. Free, nothing to install, nothing uploaded.
 
+![The page with its example: a text in which one sentence is marked as the same as an answer, one as taken from an answer and changed, and one as sent by the person and reworded by the AI](docs/page.png)
+
 Which sentence of your thesis came from which chat? Drop your finished text and the export on one page. It marks the sentences and writes the AI use statement (disclosure) and a detailed log as a Word file.
 
 Many universities now ask for a log with the tool, the version, the date, the prompt, the output, your edits and how you checked it. Months later nobody remembers that. Your chat export does.

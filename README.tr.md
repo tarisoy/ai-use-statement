@@ -1,6 +1,8 @@
-# ai-use-statement: yapay zeka kullanım beyanı
+# ai-use-statement: yapay zekâ kullanım beyanı
 
 **[Sayfayı aç](https://tarisoy.github.io/ai-use-statement/)**, ChatGPT ya da Claude dökümünden yapay zekâ kullanım beyanını hazırla. Ücretsiz; kurulum yok, dosya yükleme yok.
+
+![Sayfa, içindeki örnekle: bir cümle cevapla aynı, biri cevaptan alınıp değiştirilmiş, biri kişinin gönderdiği ve yapay zekânın anlatımını değiştirdiği cümle olarak işaretli](docs/page-tr.png)
 
 Tezindeki hangi cümle hangi sohbetten geldi? Bitmiş metnini ve dökümü tek bir sayfaya bırak. Sayfa cümleleri işaretler, beyanı ve ayrıntılı kaydı Word dosyası olarak yazar.
 
