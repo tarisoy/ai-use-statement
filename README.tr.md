@@ -22,7 +22,7 @@ Sayfa 40 dil seçeneğiyle gelir. [English](README.md)
 
 ## Dosyaların sende kalır
 
-Sunucu yok, hesap yok, içinde yapay zekâ yok, kodunda metnini ya da sohbetlerini gönderen bir satır da yok. Güvenlik ayarı sayfanın kendi betiğinden başkasını çalıştırmaz, başka sunucuya gidecek istekleri, formları, görselleri ve çerçeveleri engeller. Sınamak için interneti kapatıp kullan. Tarayıcıda yalnızca dil seçimin saklanır, o da menüden dil seçersen.
+Sunucu yok, hesap yok, içinde yapay zekâ yok, kodunda metnini ya da sohbetlerini gönderen bir satır da yok. Güvenlik ayarı sayfanın kendi betiğinden başkasını çalıştırmaz, başka sunucuya gidecek istekleri, formları, görselleri ve çerçeveleri engeller. Sınamak için interneti kapatıp kullan. Tarayıcıda yalnızca dil seçimin saklanır, o da menüden dil seçersen. Dosyaların yüklüyken sayfanın kendisini tarayıcının menüsünden kaydetme: kopya örnekle açılır ama içinde metnin kalır.
 
 ## Ne değildir?
 

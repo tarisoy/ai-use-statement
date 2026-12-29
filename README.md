@@ -30,7 +30,7 @@ The page speaks 40 languages. [Türkçe](README.tr.md)
 
 ## Your files stay with you
 
-The page has no server, no account and no AI in it, and nothing in its code sends your text or your chats. Its security policy runs no script but the page's own and blocks requests, forms, images and frames that would go to another server. To check, switch off your connection and use it. The browser keeps one thing, and only if you choose it: the language.
+The page has no server, no account and no AI in it, and nothing in its code sends your text or your chats. Its security policy runs no script but the page's own and blocks requests, forms, images and frames that would go to another server. To check, switch off your connection and use it. The browser keeps one thing, and only if you choose it: the language. Do not save the page itself from the browser's menu while your files are in it: the copy opens with the example, but still holds your text.
 
 ## What it is not
 
