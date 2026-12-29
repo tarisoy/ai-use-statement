@@ -16,6 +16,6 @@ jobs:
       - run: npm test
       - name: index.html matches its sources
         run: npm run build && git diff --exit-code index.html
-      # The tests do not load the page: this opens it as a file and looks for the marked example.
+      # The browser test loosens the policy for its own script; this opens the page as it is.
       - name: the page starts
         run: google-chrome --headless=new --dump-dom "file://$PWD/index.html" | grep -q '<span class="polished"'
