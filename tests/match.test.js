@@ -11,6 +11,12 @@ const AI = "Trees cool a city street because they shade the ground, slow the win
 const EDITED = "Trees cool the city street since they shade the ground and release water.";
 const OTHER = "I counted the benches in the park for two weeks and drew a map of them.";
 
+test("a long table of zeros in the text and in a chat does not freeze the page", async () => {
+  const start = performance.now(), zeros = (n) => "0 ".repeat(n);
+  await trace(Array(100).fill(zeros(20)), [{ messages: [me(zeros(50000), 1)] }]);
+  assert.ok(performance.now() - start < 3000);
+});
+
 test("Turkish and English letters compare the same way", () => {
   assert.deepEqual(words("İLK Işık ılık"), words("ilk ışık ılık"));
   assert.deepEqual(words("INDEX"), words("index"));
@@ -96,6 +102,29 @@ test("an own sentence knows the answer that is closest, for a correction by hand
 test("the first of two equal answers is the source", async () => {
   const [row] = await trace([AI], [{ id: "late", messages: [ai(AI, 9)] }, { id: "early", messages: [ai(AI, 5)] }]);
   assert.equal(row.ref.chat.id, "early");
+});
+
+test("a whole answer sentence inside a longer one, and a short one word for word, leave a trace", async () => {
+  const long = `${AI.slice(0, -1)}, and in the twelve weeks of my visits to the park behind our school I met only three gardeners who had ever heard of this or cared about it at all.`;
+  assert.deepEqual(await labels(long, ai(AI, 1)), ["edited"]);
+  const plain = "It is one of the best."; // common words only
+  assert.deepEqual(await labels(`${plain} ${OTHER}`, ai(`${"It is the best of the one. ".repeat(3000)}${plain}`, 1)), ["copied", "none"]);
+});
+
+test("a correction that was taken over in part is a correction", async () => {
+  assert.deepEqual(await labels("Trees cools the city streets since they shade the ground and release water.", me("Trees cools the city street since they shade the ground and release water.", 1), ai("Trees cool city streets because they shade the ground and release water.", 2)), ["polished"]);
+});
+
+test("an answer that was pasted into another chat and changed there has two sources", async () => {
+  const chats = [{ id: "a", messages: [ai(AI, 1)] }, { id: "b", messages: [me(`Shorter: ${AI}`, 2), ai(EDITED, 3)] }];
+  const [row] = await trace([EDITED], chats);
+  assert.deepEqual([row.label, row.ref.chat.id, row.origin.chat.id], ["copied", "b", "a"]);
+});
+
+test("the short lines of a list are compared together", async () => {
+  const list = "Deeper revision of the draft\nMore voices in class\nFaster comments for everyone\nLess work for teachers";
+  assert.deepEqual(await labels(`${OTHER}\n${list}`, ai(`Here:\n${list}`, 1)), ["none", "copied", "copied", "copied", "copied"]);
+  assert.deepEqual(await labels(`${OTHER}\n${list}`, me(list, 1), ai(`Here:\n${list}`, 2)), ["none", "short", "short", "short", "short"]);
 });
 
 test("a short line counts only beside a sentence of the same answer", async () => {

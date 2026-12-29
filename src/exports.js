@@ -39,7 +39,8 @@ function chatgpt(c) {
   for (const [id, { message: m }] of Object.entries(c.mapping)) {
     const role = { user: "me", assistant: "ai" }[m?.author?.role];
     if (!role || m.metadata?.is_visually_hidden_from_conversation) continue;
-    for (const f of m.metadata?.attachments || []) files.add(f.name);
+    const names = (m.metadata?.attachments || []).map((f) => f.name);
+    for (const name of names) files.add(name);
     const canvas = /^canmore\./.test(m.recipient);
     if (role === "ai" && !canvas && (m.recipient || "all") !== "all") continue; // a search or a script
     const { content_type: type, parts, text = "", ...others } = m.content || {};
@@ -47,7 +48,10 @@ function chatgpt(c) {
     const said = [...(parts || []).map((p) => (typeof p === "string" ? p : p?.text || "")), text].filter(Boolean);
     const raw = (said.length || /^(text|multimodal_text)$/.test(type) ? said : texts(others)).join("\n");
     const clean = (canvas ? parsed(raw) : raw).replace(/\ue200.*?\ue201|【[^】]*】/gs, "").trim(); // source marks
-    if (!clean) continue;
+    if (!clean) {
+      if (role === "me" && names.length) kept.set(id, { role, text: names.join(", ") }); // a file without a word is a prompt too
+      continue;
+    }
     const message = { role, text: clean, time: 1000 * (m.create_time || c.create_time || 0) };
     if (role === "ai") message.model = m.metadata?.model_slug || c.default_model_slug || "";
     messages.push(message);
@@ -77,7 +81,11 @@ function claude(c) {
       if (f.extracted_content) messages.push({ role: "me", text: f.extracted_content, time, file: f.file_name });
       else files.add(f.file_name);
     }
-    if (!text) continue;
+    if (!text) { // a file or a long paste without a word is a prompt too
+      const sent = [...(m.attachments || []), ...(m.files || [])].map((f) => f.extracted_content || f.file_name).filter(Boolean).join("\n");
+      if (role === "me" && sent) prompt = { role, text: sent, time };
+      continue;
+    }
     const message = { role, text, time };
     if (role === "me") prompt = message;
     else Object.assign(message, { model: m.model || c.model || "", prompt });
@@ -87,6 +95,8 @@ function claude(c) {
 }
 
 function chat(tool, id, title, url, files, messages) {
+  for (const m of messages) if (!(Math.abs(m.time) <= 8.64e15)) m.time = 0; // no date, or one that no calendar has
   messages.sort((x, y) => x.time - y.time);
-  return { id: `${tool} ${id}`, tool, title: title || "", url, files: [...files].filter(Boolean), messages };
+  // Without an id, two chats are the same only if they say the same: otherwise all but one would be dropped.
+  return { id: `${tool} ${id || JSON.stringify([title, messages])}`, tool, title: title || "", url: id ? url : "", files: [...files].filter(Boolean), messages };
 }

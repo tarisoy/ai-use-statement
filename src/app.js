@@ -4,8 +4,8 @@ import { paragraphs, readDocument } from "./document.js";
 import { pieces, writeDocx } from "./docx.js";
 import { readExport } from "./exports.js";
 import { CHECKED, WORDS, firstLanguage, isRtl, latin, nameOf } from "./languages.js";
-import { blanks, document as wordDocument, exchanges, facts, fill, labelOf, shortStatement } from "./statement.js";
-import { closest, trace } from "./trace.js";
+import { blanks, document as wordDocument, exchanges, facts, fill, labelIn, labelOf, prompts, shortStatement } from "./statement.js";
+import { FROM_AI, closest, trace } from "./trace.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -23,6 +23,7 @@ let t = WORDS[language];
 let doc = null; // {name, list: [[sentence, ...], ...]}, without a name if it was pasted
 let chats = [];
 let shown, rows = [], uses = new Map(), run = 0;
+const left = new WeakMap(); // what was typed about chats without a trace in this text: a wrong file must not wipe it out
 let hands = new Map(); // labels changed by hand, also while the text is replaced by a newer version
 const answers = { models: {}, check: "", notFor: [] };
 const work = () => ({ rows, chats: shown.chats, uses, ...answers, t, language });
@@ -95,29 +96,32 @@ async function update() {
   for (const row of rows) row.hand = hands.get(same(row));
   if (doc) for (const [chat, use] of uses) {
     const found = rows.filter((r) => traced(r, chat));
-    if (!found.length && !use.idea) uses.delete(chat); // it belonged to another text
+    if (!found.length && !use.idea && !exchanges(chat, rows).length) { left.set(chat, use); uses.delete(chat); } // it belongs to another text
     if (!use.on) for (const row of found) row.hand = "none";
   }
   for (const chat of shown.chats) if (!uses.has(chat)) useOf(chat);
+  // A pasted answer was added to be declared, with or without a trace.
+  for (const chat of shown.chats) if (chat.typed) uses.set(chat, { on: true, purposes: new Set(), why: "", check: "", ...uses.get(chat), idea: true });
   drawStatus();
   draw();
   if (doc && chats.length) $("work").scrollIntoView(); // on a phone the result is below the forms
 }
 
-/** What the person says about a chat, with a first guess at the purpose; nothing for a chat without a trace. */
+/** What the person says about a chat; nothing for a chat without a trace. The purpose is theirs to say: it goes into the statement. */
 function useOf(chat) {
-  const labels = new Set(exchanges(chat, rows).flatMap((x) => x.rows.map(labelOf)));
-  if (labels.size) uses.set(chat, { on: true, why: "", check: "", purposes: new Set([labels.has("polished") && "language", (labels.has("copied") || labels.has("edited")) && "draft"].filter(Boolean)) });
+  if (exchanges(chat, rows).length) uses.set(chat, { why: "", check: "", purposes: new Set(), ...left.get(chat), on: true, before: undefined });
 }
 
 function drawStatus() {
   const f = facts(work());
-  say(shown.example ? "" : !chats.length ? t.waitChats : !doc ? t.waitDoc : ["copied", "edited", "polished", "rest"].map((key) => `${t[key === "rest" ? "none" : key]}: ${f[key].toLocaleString(language)}`).join(", "));
+  say(shown.example ? "" : !chats.length ? t.waitChats : !doc ? t.waitDoc : GROUPS.map((group) => `${nameOfGroup(group)}: ${f[group].toLocaleString(language)}`).join(", "));
 }
 
 // ---- the marked text ----
 
-const groupOf = (label) => (["copied", "edited", "polished"].includes(label) ? label : "rest");
+const GROUPS = [...FROM_AI, "rest"];
+const groupOf = (label) => (FROM_AI.includes(label) ? label : "rest");
+const nameOfGroup = (group) => t[group === "rest" ? "none" : group];
 
 function drawText() {
   let i = 0;
@@ -133,8 +137,8 @@ function drawText() {
 
 function drawTabs() {
   const f = facts(work());
-  $("tabs").replaceChildren(...["copied", "edited", "polished", "rest"].map((group) => {
-    const button = el("button", { onclick: () => jump(group) }, el("b", { textContent: f[group].toLocaleString(language) }), t[group === "rest" ? "none" : group]);
+  $("tabs").replaceChildren(...GROUPS.map((group) => {
+    const button = el("button", { onclick: () => jump(group) }, el("b", { textContent: f[group].toLocaleString(language) }), nameOfGroup(group));
     button.style.background = `var(--${group})`;
     return button;
   }));
@@ -155,25 +159,29 @@ function openNote(i, scroll) {
   span.className = `${label} at`;
   const list = el("dl");
   const add = (name, text) => text && list.append(el("div", {}, el("dt", { textContent: name }), el("dd", { dir: "auto", textContent: text })));
-  const ref = label === "own" ? row.own : row.ref;
-  if (ref && label !== "none") {
-    const message = ref.chat.messages[ref.m];
-    if (row.own) add(t.inMine, closest(row.text, row.own.chat.messages[row.own.m].text));
-    if (row.ref) add(t.inAnswer, closest(row.text, row.ref.chat.messages[row.ref.m].text));
-    add(t.from, [ref.chat.title || t.untitled, latin(ref.chat.tool, language), message.time > 0 && new Date(message.time).toLocaleDateString(language, { dateStyle: "long" })].filter(Boolean).join(", "));
+  const inside = (name, { chat, m }) => add(name, closest(row.text, chat.messages[m].text));
+  const from = ({ chat, m }) => add(t.from, [chat.title || t.untitled, latin(chat.tool, language), chat.messages[m].time > 0 && new Date(chat.messages[m].time).toLocaleDateString(language, { dateStyle: "long" })].filter(Boolean).join(", "));
+  if (label !== "none") {
+    if (row.origin) { inside(t.inAnswer, row.origin); from(row.origin); }
+    if (row.own) inside(t.inMine, row.own);
+    if (row.ref) inside(t.inAnswer, row.ref);
+    const ref = label === "own" ? row.own : row.ref;
+    if (ref) from(ref);
   }
   const pick = (value) => el("button", {
     textContent: t[value], ariaPressed: String(value === label),
     onclick: () => {
       row.hand = value === row.label ? undefined : value;
-      const chat = row.ref?.chat, use = uses.get(chat);
-      if (use) Object.assign(use, { on: use.idea || exchanges(chat, rows).length > 0, before: undefined });
-      else if (chat) useOf(chat);
+      for (const chat of new Set([row.ref, row.origin, row.own].filter(Boolean).map((r) => r.chat))) {
+        const use = uses.get(chat);
+        if (use) Object.assign(use, { on: use.idea || ((use.on || FROM_AI.includes(value)) && exchanges(chat, rows).length > 0), before: undefined });
+        else useOf(chat);
+      }
       drawAgain();
       openNote(i);
     },
   });
-  const choices = [...(row.ref ? ["copied", "edited", "polished"] : []), row.label === "own" ? "own" : "none"];
+  const choices = [...(row.ref ? FROM_AI : []), row.label === "own" ? "own" : "none"];
   const shut = () => { note.remove(); span.classList.remove("at"); span.focus(); };
   const note = el("div", { id: "note", tabIndex: -1, role: "group", ariaLabel: t[label], onkeydown: (e) => { if (e.key === "Escape") shut(); } }, el("div", { textContent: t[label] + (row.hand ? ` (${t.byHandMark})` : "") }), list,
     el("div", { className: "row" }, ...(label === "short" ? [] : [t.wrong, ...choices.map(pick)]), el("button", { textContent: t.close, onclick: shut })));
@@ -203,12 +211,13 @@ const dateOf = (chat) => {
 
 function drawChat(chat) {
   const use = uses.get(chat), its = exchanges(chat, rows).flatMap((x) => x.rows);
-  const counts = ["copied", "edited", "polished"].map((label) => [label, its.filter((r) => labelOf(r) === label)]).filter(([, l]) => l.length).map(([label, l]) => {
+  const counts = [...FROM_AI, "own"].map((label) => [label, its.filter((r) => labelIn(r, chat) === label)]).filter(([, l]) => l.length).map(([label, l]) => {
     const button = el("button", { className: "count", textContent: `${t[label]}: ${l.length.toLocaleString(language)}`, onclick: () => { $("work").scrollIntoView(); openNote(rows.indexOf(l[0]), true); } });
-    button.style.background = `var(--${label})`;
+    button.style.background = `var(--${groupOf(label)})`;
     return button;
   });
   const found = rows.filter((r) => traced(r, chat));
+  const sent = [...new Set(prompts(chat, rows))]; // the Word file holds them in full, so the person can read them here first
   const box = el("div", { className: `chat${use.on ? "" : " off"}` });
   // Taking a chat out means that its matches are chance: its sentences lose their label too.
   const id = shown.chats.indexOf(chat);
@@ -219,7 +228,7 @@ function drawChat(chat) {
     if (use.on && !exchanges(chat, rows).length) use.idea = true; // used, although every match was chance
     drawAgain();
   } });
-  const area = (name, key) => el("label", {}, name, el("textarea", { dir: "auto", value: use[key], oninput: (e) => { use[key] = e.target.value; drawPaper(); } }));
+  const area = (name, key) => el("label", {}, name, el("textarea", { dir: "auto", value: use[key], required: key === "why", oninput: (e) => { use[key] = e.target.value; drawPaper(); } }));
   const given = found.filter((r) => r.label !== "polished");
   const mine = given.length && el("label", { className: "tick" }, el("input", {
     id: `mine-${id}`, type: "checkbox", checked: given.every((r) => r.hand === "polished"),
@@ -227,10 +236,11 @@ function drawChat(chat) {
   }), t.mineAll);
   box.append(
     el("div", {}, el("label", { className: "tick" }, tick, el("span", {}, el("h3", { dir: "auto", textContent: chat.title || t.untitled }), el("span", { className: "soft", textContent: [latin(chat.tool, language), dateOf(chat)].filter(Boolean).join(", ") }))), el("div", { className: "counts" }, ...counts),
-      its.length === 1 && labelOf(its[0]) === "edited" ? el("p", { className: "small", textContent: t.single }) : null),
-    el("div", { className: "fields" },
-      its.length && chat.files.length ? el("p", { className: "warn", textContent: fill(t.files, { names: chat.files.join(", ") }) }) : null,
-      el("div", {}, t.fPurpose, chips(use.purposes, drawPaper)), area(t.fWhy, "why"), area(t.fCheck, "check"), mine || null));
+      its.length === 1 && ["edited", "own"].includes(labelIn(its[0], chat)) ? el("p", { className: "small", textContent: t.single }) : null),
+    el("div", { className: "fields", role: "group", ariaLabel: chat.title || t.untitled },
+      chat.files.length && its.some((r) => labelOf(r) !== "own") ? el("p", { className: "warn", textContent: fill(t.files, { names: chat.files.join(", ") }) }) : null,
+      el("div", {}, t.fPurpose, chips(use.purposes, drawPaper)), area(t.fWhy, "why"), area(t.fCheck, "check"), mine || null,
+      sent.length ? el("details", {}, el("summary", { textContent: `${t.logPrompt}: ${sent.length.toLocaleString(language)}` }), ...sent.map((text) => el("p", { dir: "auto", textContent: text }))) : null));
   return box;
 }
 
@@ -257,7 +267,7 @@ function drawSearch() {
 
 function drawEnd() {
   $("models").replaceChildren(...facts(work()).tools.map(({ tool, models }) => el("label", {}, `${tool}: ${t.otherModel}`,
-    el("input", { value: models, oninput: (e) => { answers.models[tool] = e.target.value.trim(); drawPaper(); } }))));
+    el("input", { value: models, required: true, oninput: (e) => { answers.models[tool] = e.target.value.trim(); drawPaper(); } }))));
   const set = new Set(answers.notFor);
   $("not-for").replaceWith(Object.assign(chips(set, () => { answers.notFor = [...set]; drawPaper(); }), { id: "not-for" }));
   drawPaper();
@@ -287,7 +297,7 @@ function drawAgain() {
 
 function draw() {
   Object.assign(document.documentElement, { lang: language, dir: isRtl(language) ? "rtl" : "ltr" });
-  document.title = t.sTitle;
+  document.title = `${t.sTitle} – ${t.title}`; // says in a search result what the page does
   $("language").value = language;
   $("language").ariaLabel = t.language;
   $("unchecked").hidden = CHECKED.includes(language);
@@ -327,7 +337,7 @@ $("other-form").onsubmit = (e) => {
   const [tool, model, date, prompt, answer] = ["tool", "model", "date", "prompt", "answer"].map((k) => $(`other-${k}`).value.trim());
   const time = date ? new Date(`${date}T00:00`).getTime() : 0; // without a time, the answer counts as the older text
   const me = { role: "me", text: prompt, time };
-  chats.push({ id: `${tool} ${Date.now()}`, tool, title: prompt.split("\n")[0].slice(0, 80), url: "", files: [], messages: [...(prompt ? [me] : []), { role: "ai", text: answer, time, model, prompt: prompt ? me : undefined }] });
+  chats.push({ id: `${tool} ${Date.now()}`, tool, title: prompt.split("\n")[0].slice(0, 80), url: "", files: [], typed: true, messages: [...(prompt ? [me] : []), { role: "ai", text: answer, time, model, prompt: prompt ? me : undefined }] });
   $("other-prompt").value = $("other-answer").value = "";
   update();
 };
@@ -347,3 +357,5 @@ $("copy").onclick = async () => {
 };
 addEventListener("beforeunload", (e) => { if (doc && chats.length) e.preventDefault(); });
 update();
+new DecompressionStream("deflate-raw"); // stops here in a browser that cannot open a .docx or a .zip
+$("old").remove();

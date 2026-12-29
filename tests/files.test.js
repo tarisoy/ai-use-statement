@@ -5,6 +5,7 @@ import { paragraphs, readDocument } from "../src/document.js";
 import { blank, readDocx, writeDocx } from "../src/docx.js";
 import { readExport } from "../src/exports.js";
 import { unzip, zip } from "../src/zip.js";
+import { crc32 } from "node:zlib";
 
 const fixture = async (name) => Object.assign(await openAsBlob(new URL(`fixtures/${name}`, import.meta.url)), { name });
 const file = (name, content) => new File([typeof content === "string" ? content : JSON.stringify(content)], name);
@@ -59,10 +60,26 @@ test("a Claude export with an artifact and an attached text", async () => {
   assert.deepEqual([chat.url, chat.files], ["https://claude.ai/chat/u", ["b.pdf"]]);
 });
 
+test("a file or a long paste without a word is the prompt of the next answer", async () => {
+  const at = "2026-11-04T10:00:00Z", say = (sender, text, attachments = []) => ({ sender, created_at: at, text, content: [], attachments });
+  const [chat] = await readExport(file("conversations.json", [{ uuid: "u", created_at: at, chat_messages: [say("human", "Titles?"), say("assistant", "Here."), say("human", "", [{ file_name: "", extracted_content: "Shorten this." }]), say("assistant", "Done.")] }]));
+  assert.equal(chat.messages.at(-1).prompt.text, "Shorten this.");
+  const node = (parent, role, parts, names = []) => ({ parent, message: { author: { role }, content: { content_type: "text", parts }, metadata: { attachments: names.map((name) => ({ name })) } } });
+  const [other] = await readExport(file("conversations.json", [{ id: "1", mapping: { a: node(null, "user", ["Hi"]), b: node("a", "user", [""], ["thesis.docx"]), c: node("b", "assistant", ["Read."]) } }]));
+  assert.equal(other.messages.at(-1).prompt.text, "thesis.docx");
+});
+
 test("a message without content does not make the other chats unreadable", async () => {
   const message = (parts) => ({ author: { role: "user" }, content: { content_type: "text", parts } });
   const chats = await readExport(file("conversations.json", [{ id: "1", mapping: { a: { message: message(null) }, b: { message: message(["Hello"]) } } }]));
   assert.deepEqual(chats[0].messages.map((m) => m.text), ["Hello"]);
+});
+
+test("chats without an id are all kept, and a date that no calendar has counts as none", async () => {
+  const one = (text, create_time) => ({ title: "T", mapping: { a: { message: { author: { role: "assistant" }, create_time, content: { content_type: "text", parts: [text] } } } } });
+  const chats = await readExport(file("conversations.json", [one("First", 1.76e15), one("Second", "2026-11-04")]));
+  assert.equal(new Set(chats.map((c) => c.id)).size, 2);
+  assert.deepEqual(chats.map((c) => [c.messages[0].time, c.url]), [[0, ""], [0, ""]]);
 });
 
 test("files that hold no chats or no text", async () => {
@@ -146,4 +163,30 @@ test("an answer of a kind that is not known yet is read, thinking is not", async
     b: node("a", "assistant", { content_type: "thoughts", thoughts: [{ content: "hidden" }] }),
     c: node("b", "assistant", { content_type: "rich_answer", blocks: [{ value: "Hello there." }] }) } }]));
   assert.deepEqual(chat.messages.map((m) => m.text), ["Hi", "Hello there."]);
+});
+
+// Our own reader skips the checksums and counts that Word checks, so they are checked here.
+test("the zip that we write has the right checksums, sizes, places and count", async () => {
+  const data = Buffer.from(await zip({ "a.xml": "<a>ğ</a>", "word/b.xml": "" }).arrayBuffer());
+  const end = data.length - 22;
+  assert.deepEqual([data.readUInt32LE(end), data.readUInt16LE(end + 8), data.readUInt16LE(end + 10)], [0x06054b50, 2, 2]);
+  let at = data.readUInt32LE(end + 16);
+  assert.equal(at + data.readUInt32LE(end + 12), end);
+  for (const [name, text] of [["a.xml", "<a>ğ</a>"], ["word/b.xml", ""]]) {
+    const local = data.readUInt32LE(at + 42), body = local + 30 + name.length, size = Buffer.byteLength(text);
+    assert.deepEqual([data.readUInt32LE(at), data.readUInt32LE(local)], [0x02014b50, 0x04034b50]);
+    for (const head of [local + 14, at + 16]) assert.deepEqual([0, 4, 8].map((n) => data.readUInt32LE(head + n)), [crc32(text), size, size]);
+    assert.equal(data.toString("utf8", body, body + size), text);
+    at += 46 + name.length;
+  }
+});
+
+test("short lines, such as a list, are not joined", () => {
+  assert.equal(paragraphs("Shade of trees\nWind and Water\nSoil and Roots\nHeat in Summer").length, 4);
+});
+
+test("a ChatGPT message without its own time or model takes the chat's", async () => {
+  const message = { author: { role: "assistant" }, content: { content_type: "text", parts: ["Hello"] } };
+  const [chat] = await readExport(file("conversations.json", [{ id: "1", create_time: 5, default_model_slug: "m", mapping: { a: { message } } }]));
+  assert.deepEqual([chat.messages[0].time, chat.messages[0].model], [5000, "m"]);
 });

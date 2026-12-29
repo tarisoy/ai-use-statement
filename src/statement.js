@@ -1,7 +1,7 @@
 // Writes the statement and the log from the labels and from what the person filled in.
 import { blank } from "./docx.js";
 import { latin } from "./languages.js";
-import { closest } from "./trace.js";
+import { FROM_AI, closest } from "./trace.js";
 import { MIN_WORDS, words } from "./match.js";
 
 export const labelOf = (row) => row.hand ?? row.label;
@@ -13,7 +13,7 @@ const unique = (list) => [...new Set(list)];
 export function facts({ rows, chats, uses, models }) {
   const counted = rows.filter((r) => labelOf(r) !== "short");
   const count = (label) => counted.filter((r) => labelOf(r) === label).length;
-  const used = chats.filter((c) => uses.get(c)?.on);
+  const used = chats.filter((c) => uses.get(c)?.on).sort((a, b) => (timesOf(a)[0] ?? 0) - (timesOf(b)[0] ?? 0));
   const tools = unique(used.map((c) => c.tool)).map((tool) => {
     const its = used.filter((c) => c.tool === tool);
     return { tool, models: models[tool] ?? modelsOf(its), dates: range(its.flatMap(timesOf)) };
@@ -41,6 +41,8 @@ const toolName = (tool, models, { t, language }) =>
   latin(`${tool} (${[VENDORS[tool], models || blank(t.otherModel)].filter(Boolean).join(", ")})`, language);
 const listOf = (keys, { t, language }) => new Intl.ListFormat(language).format(keys.map((key) => t.purposes[key])) || blank(t.fill);
 const together = (...texts) => texts.join(" ").replace(/。 /g, "。");
+/** What a person typed, with the full stop of the language if they left it out. */
+const ended = (text, t) => (text && !/\p{P}$/u.test(text) ? text + (/\p{P}$/u.exec(t.sLog)?.[0] ?? "") : text);
 
 /** The short statement, one string per paragraph, with a `blank` where the person still has to write. */
 export function shortStatement(work) {
@@ -50,7 +52,7 @@ export function shortStatement(work) {
   return [
     together(fill(t.sTools, { tools }), fill(t.sPurpose, { purposes: listOf(f.purposes, work) })),
     f.byHand ? together(fill(t.sCounts, f, language), fill(t.byHand, { n: f.byHand }, language)) : fill(t.sCounts, f, language),
-    together(fill(t.sCheck, { check: work.check.trim() || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
+    together(fill(t.sCheck, { check: ended(work.check.trim(), t) || blank(t.fill) }), fill(t.sNotFor, { list: listOf(work.notFor, work) }), t.sLog),
   ];
 }
 
@@ -59,18 +61,30 @@ const sources = (work) => unique(work.chats.map((c) => c.tool)).map((tool) => {
   return `${latin(tool, work.language)} (${fill(work.t.nChats, { n: its.length }, work.language)}, ${dates(range(its.flatMap(timesOf)), work)})`;
 }).join("; ");
 
-/** The exchanges of a chat that left a trace: [{prompt, answer, rows}] */
+/** The label of a sentence as this chat sees it: what another chat changed afterwards is no longer the same as its answer. */
+export const labelIn = (row, chat) => (labelOf(row) !== "own" && row.ref.chat !== chat ? "edited" : labelOf(row));
+
+/** The exchanges of a chat that left a trace: [{prompt, answer, rows}].
+ *  A sentence that the person sent and kept is a trace too: the AI has read it and answered. */
 export function exchanges(chat, rows) {
   const by = new Map();
   for (const row of rows) {
-    if (row.ref?.chat !== chat || !["copied", "edited", "polished"].includes(labelOf(row))) continue;
-    if (!by.has(row.ref.m)) by.set(row.ref.m, []);
-    by.get(row.ref.m).push(row);
+    const own = labelOf(row) === "own", ref = own ? row.own : [row.ref, row.origin].find((r) => r?.chat === chat);
+    if (ref?.chat !== chat || !(own || FROM_AI.includes(labelOf(row)))) continue;
+    const m = own ? chat.messages.findIndex((x, i) => i > ref.m && x.role === "ai") : ref.m; // the answer that followed
+    if (m >= 0) by.set(m, [...(by.get(m) ?? []), row]);
   }
   return [...by].sort(([a], [b]) => a - b).map(([m, its]) => ({ answer: chat.messages[m], prompt: chat.messages[m].prompt, rows: its }));
 }
 
+/** What the person sent, as the Word file holds it: in full. A chat without a trace in the text gives all its prompts. */
+export function prompts(chat, rows) {
+  const list = exchanges(chat, rows);
+  return (list.length ? list.map((x) => x.prompt) : chat.messages.filter((m) => m.role === "me" && !m.file)).map((m) => m?.text).filter(Boolean);
+}
+
 const same = (a, b) => words(a).join(" ") === words(b).join(" ");
+const start = (text) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 
 function chatTable(chat, work) {
   const { t, rows, uses } = work, use = uses.get(chat);
@@ -84,14 +98,16 @@ function chatTable(chat, work) {
   ];
   const list = exchanges(chat, rows);
   if (!list.length) { // used without a trace in the text: ideas, sources, code
-    table.push([t.logPrompt, ...chat.messages.filter((m) => m.role === "me" && !m.file).map((m) => m.text)], [t.logOutput, t.noTrace]);
+    const sent = prompts(chat, rows), answers = chat.messages.filter((m) => m.role === "ai" && !m.file).map((m) => start(m.text));
+    table.push([t.logPrompt, ...(sent.length ? sent : [t.noPrompt])], [t.logOutput, t.noTrace, ...answers]);
   }
   const edits = [];
   let n = 0;
   for (const { prompt, answer, rows: its } of list) {
     const output = [];
     for (const row of its) {
-      const theirs = closest(row.text, answer.text), label = labelOf(row);
+      const theirs = closest(row.text, answer.text), label = labelIn(row, chat);
+      if (label === "own") continue;
       output.push(`(${++n}) ${theirs}`);
       if (label === "copied") edits.push(`(${n}) ${t.kept}`);
       else if (label === "edited") edits.push(`(${n}) ${same(theirs, row.text) ? t.kept : `${t.changed} “${row.text}”`}`);
@@ -100,7 +116,7 @@ function chatTable(chat, work) {
         edits.push(`(${n}) ${mine ? `${t.mine} “${mine}”` : t.mineByHand}${same(theirs, row.text) ? "" : ` ${t.inText} “${row.text}”`}`);
       }
     }
-    table.push([t.logPrompt, prompt?.text || t.noPrompt], [t.logOutput, ...output]);
+    table.push([t.logPrompt, prompt?.text || t.noPrompt], [t.logOutput, ...(output.length ? output : [start(answer.text)])]);
   }
   table.push([t.logEdits, ...edits, use.why.trim() || blank(t.fill)]);
   table.push([t.logCheck, use.check.trim() || work.check.trim() || blank(t.fill)]);

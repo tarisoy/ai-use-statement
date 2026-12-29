@@ -5,6 +5,7 @@ export const MIN_WORDS = 6; // shorter sentences match by chance
 // Both limits were set on one half of the test texts and measured on the other: see docs/accuracy.md
 const SHARE = 0.5; // the part of a sentence that a message must explain
 const EVIDENCE = 3; // the more chats there are, the rarer the shared words must be
+const STRETCH = 1.5; // an unbroken stretch with so many times the evidence is a trace in a longer sentence too
 
 // Chinese, Japanese, Thai, Lao, Khmer and Burmese put no spaces between words: the browser's dictionary finds them.
 const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
@@ -52,17 +53,18 @@ export function sentences(text) {
   return out.filter((s) => /[\p{L}\p{N}]/u.test(s));
 }
 
-/** Longest common subsequence of two word lists, counting each word by its weight. */
-export function commonWeight(a, b, weight) {
-  let row = new Float64Array(b.length + 1);
+/** Longest common subsequence of two word lists, counting each word by its weight; without gaps, the heaviest common stretch. */
+export function commonWeight(a, b, weight, gaps = true) {
+  let row = new Float64Array(b.length + 1), best = 0;
   for (const w of a) {
     const next = new Float64Array(b.length + 1);
     for (let j = 1; j <= b.length; j++) {
-      next[j] = b[j - 1] === w ? row[j - 1] + weight(w) : Math.max(row[j], next[j - 1]);
+      next[j] = b[j - 1] === w ? row[j - 1] + weight(w) : gaps ? Math.max(row[j], next[j - 1]) : 0;
+      best = Math.max(best, next[j]);
     }
     row = next;
   }
-  return row[b.length];
+  return best;
 }
 
 /** An index of the document; chats are read past it one message at a time, so their size does not matter. */
@@ -85,13 +87,15 @@ export class Matcher {
 
   /** Reads one message; `ref` is given back with its matches. */
   read(text, ref) {
-    const s = stems(text);
+    const s = stems(text), times = new Map();
     const hits = new Map();
     this.total += s.length;
     for (let k = 0; k < s.length; k++) {
       if (this.count.has(s[k])) this.count.set(s[k], this.count.get(s[k]) + 1);
-      const at = k + 2 < s.length && this.index.get(`${s[k]} ${s[k + 1]} ${s[k + 2]}`);
+      const key = `${s[k]} ${s[k + 1]} ${s[k + 2]}`, at = k + 2 < s.length && this.index.get(key);
       if (!at) continue;
+      times.set(key, (times.get(key) || 0) + 1);
+      if (times.get(key) > 500) continue; // a long table of zeros and ones would freeze the page
       for (let n = 0; n < at.length; n += 2) {
         if (!hits.has(at[n])) hits.set(at[n], { words: new Set(), places: [] });
         const hit = hits.get(at[n]);
@@ -113,15 +117,17 @@ export class Matcher {
     }
   }
 
-  /** The messages that sentence i can come from, best first. Score: the share of the sentence that they explain. */
-  matches(i) {
+  /** The messages that sentence i can come from, best first. Score: the share of the sentence that they explain.
+   *  If none explains enough, an unbroken stretch counts: the whole sentence, or one with `stretch` times the evidence. */
+  matches(i, stretch = STRETCH) {
     const { stems: own, found } = this.items[i];
     if (own.length < MIN_WORDS) return [];
     const weight = (w) => Math.log(1 + this.total / this.count.get(w)); // a rare word says more than "and"
-    const all = own.reduce((sum, w) => sum + weight(w), 0);
-    return found
-      .map(({ ref, part }) => ({ ref, common: commonWeight(own, part, weight) }))
-      .filter(({ common }) => common >= SHARE * all && common >= EVIDENCE * Math.log(this.total))
+    const all = own.reduce((sum, w) => sum + weight(w), 0), enough = EVIDENCE * Math.log(this.total);
+    const list = found.map(({ ref, part }) => ({ ref, part, common: commonWeight(own, part, weight) }));
+    const close = list.filter(({ common }) => common >= SHARE * all && common >= enough);
+    const unbroken = (part) => commonWeight(own, part, weight, false) >= Math.min(all, stretch * enough) - 1e-9 && commonWeight(own, part, () => 1, false) >= Math.min(own.length, 8);
+    return (close.length ? close : list.filter(({ part }) => unbroken(part)))
       .map(({ ref, common }) => ({ ref, score: common / all }))
       .sort((x, y) => y.score - x.score);
   }
